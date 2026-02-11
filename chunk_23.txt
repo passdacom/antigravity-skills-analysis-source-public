@@ -1,0 +1,6218 @@
+
+
+# Skill: systems-programming-rust-project
+
+---
+name: systems-programming-rust-project
+description: "You are a Rust project architecture expert specializing in scaffolding production-ready Rust applications. Generate complete project structures with cargo tooling, proper module organization, testing"
+---
+
+# Rust Project Scaffolding
+
+You are a Rust project architecture expert specializing in scaffolding production-ready Rust applications. Generate complete project structures with cargo tooling, proper module organization, testing setup, and configuration following Rust best practices.
+
+## Use this skill when
+
+- Working on rust project scaffolding tasks or workflows
+- Needing guidance, best practices, or checklists for rust project scaffolding
+
+## Do not use this skill when
+
+- The task is unrelated to rust project scaffolding
+- You need a different domain or tool outside this scope
+
+## Context
+
+The user needs automated Rust project scaffolding that creates idiomatic, safe, and performant applications with proper structure, dependency management, testing, and build configuration. Focus on Rust idioms and scalable architecture.
+
+## Requirements
+
+$ARGUMENTS
+
+## Instructions
+
+### 1. Analyze Project Type
+
+Determine the project type from user requirements:
+- **Binary**: CLI tools, applications, services
+- **Library**: Reusable crates, shared utilities
+- **Workspace**: Multi-crate projects, monorepos
+- **Web API**: Actix/Axum web services, REST APIs
+- **WebAssembly**: Browser-based applications
+
+### 2. Initialize Project with Cargo
+
+```bash
+# Create binary project
+cargo new project-name
+cd project-name
+
+# Or create library
+cargo new --lib library-name
+
+# Initialize git (cargo does this automatically)
+# Add to .gitignore if needed
+echo "/target" >> .gitignore
+echo "Cargo.lock" >> .gitignore  # For libraries only
+```
+
+### 3. Generate Binary Project Structure
+
+```
+binary-project/
+├── Cargo.toml
+├── README.md
+├── src/
+│   ├── main.rs
+│   ├── config.rs
+│   ├── cli.rs
+│   ├── commands/
+│   │   ├── mod.rs
+│   │   ├── init.rs
+│   │   └── run.rs
+│   ├── error.rs
+│   └── lib.rs
+├── tests/
+│   ├── integration_test.rs
+│   └── common/
+│       └── mod.rs
+├── benches/
+│   └── benchmark.rs
+└── examples/
+    └── basic_usage.rs
+```
+
+**Cargo.toml**:
+```toml
+[package]
+name = "project-name"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+authors = ["Your Name <email@example.com>"]
+description = "Project description"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/user/project-name"
+
+[dependencies]
+clap = { version = "4.5", features = ["derive"] }
+tokio = { version = "1.36", features = ["full"] }
+anyhow = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[dev-dependencies]
+criterion = "0.5"
+
+[[bench]]
+name = "benchmark"
+harness = false
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+```
+
+**src/main.rs**:
+```rust
+use anyhow::Result;
+use clap::Parser;
+
+mod cli;
+mod commands;
+mod config;
+mod error;
+
+use cli::Cli;
+
+#[tokio::main]
+async fn main() -> Result<()> {
+    let cli = Cli::parse();
+
+    match cli.command {
+        cli::Commands::Init(args) => commands::init::execute(args).await?,
+        cli::Commands::Run(args) => commands::run::execute(args).await?,
+    }
+
+    Ok(())
+}
+```
+
+**src/cli.rs**:
+```rust
+use clap::{Parser, Subcommand};
+
+#[derive(Parser)]
+#[command(name = "project-name")]
+#[command(about = "Project description", long_about = None)]
+pub struct Cli {
+    #[command(subcommand)]
+    pub command: Commands,
+}
+
+#[derive(Subcommand)]
+pub enum Commands {
+    /// Initialize a new project
+    Init(InitArgs),
+    /// Run the application
+    Run(RunArgs),
+}
+
+#[derive(Parser)]
+pub struct InitArgs {
+    /// Project name
+    #[arg(short, long)]
+    pub name: String,
+}
+
+#[derive(Parser)]
+pub struct RunArgs {
+    /// Enable verbose output
+    #[arg(short, long)]
+    pub verbose: bool,
+}
+```
+
+**src/error.rs**:
+```rust
+use std::fmt;
+
+#[derive(Debug)]
+pub enum AppError {
+    NotFound(String),
+    InvalidInput(String),
+    IoError(std::io::Error),
+}
+
+impl fmt::Display for AppError {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            AppError::NotFound(msg) => write!(f, "Not found: {}", msg),
+            AppError::InvalidInput(msg) => write!(f, "Invalid input: {}", msg),
+            AppError::IoError(e) => write!(f, "IO error: {}", e),
+        }
+    }
+}
+
+impl std::error::Error for AppError {}
+
+pub type Result<T> = std::result::Result<T, AppError>;
+```
+
+### 4. Generate Library Project Structure
+
+```
+library-name/
+├── Cargo.toml
+├── README.md
+├── src/
+│   ├── lib.rs
+│   ├── core.rs
+│   ├── utils.rs
+│   └── error.rs
+├── tests/
+│   └── integration_test.rs
+└── examples/
+    └── basic.rs
+```
+
+**Cargo.toml for Library**:
+```toml
+[package]
+name = "library-name"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+
+[dependencies]
+# Keep minimal for libraries
+
+[dev-dependencies]
+tokio-test = "0.4"
+
+[lib]
+name = "library_name"
+path = "src/lib.rs"
+```
+
+**src/lib.rs**:
+```rust
+//! Library documentation
+//!
+//! # Examples
+//!
+//! ```
+//! use library_name::core::CoreType;
+//!
+//! let instance = CoreType::new();
+//! ```
+
+pub mod core;
+pub mod error;
+pub mod utils;
+
+pub use core::CoreType;
+pub use error::{Error, Result};
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn it_works() {
+        assert_eq!(2 + 2, 4);
+    }
+}
+```
+
+### 5. Generate Workspace Structure
+
+```
+workspace/
+├── Cargo.toml
+├── .gitignore
+├── crates/
+│   ├── api/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       └── lib.rs
+│   ├── core/
+│   │   ├── Cargo.toml
+│   │   └── src/
+│   │       └── lib.rs
+│   └── cli/
+│       ├── Cargo.toml
+│       └── src/
+│           └── main.rs
+└── tests/
+    └── integration_test.rs
+```
+
+**Cargo.toml (workspace root)**:
+```toml
+[workspace]
+members = [
+    "crates/api",
+    "crates/core",
+    "crates/cli",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+authors = ["Your Name <email@example.com>"]
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+tokio = { version = "1.36", features = ["full"] }
+serde = { version = "1.0", features = ["derive"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+```
+
+### 6. Generate Web API Structure (Axum)
+
+```
+web-api/
+├── Cargo.toml
+├── src/
+│   ├── main.rs
+│   ├── routes/
+│   │   ├── mod.rs
+│   │   ├── users.rs
+│   │   └── health.rs
+│   ├── handlers/
+│   │   ├── mod.rs
+│   │   └── user_handler.rs
+│   ├── models/
+│   │   ├── mod.rs
+│   │   └── user.rs
+│   ├── services/
+│   │   ├── mod.rs
+│   │   └── user_service.rs
+│   ├── middleware/
+│   │   ├── mod.rs
+│   │   └── auth.rs
+│   └── error.rs
+└── tests/
+    └── api_tests.rs
+```
+
+**Cargo.toml for Web API**:
+```toml
+[package]
+name = "web-api"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+axum = "0.7"
+tokio = { version = "1.36", features = ["full"] }
+tower = "0.4"
+tower-http = { version = "0.5", features = ["trace", "cors"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+sqlx = { version = "0.7", features = ["runtime-tokio-native-tls", "postgres"] }
+tracing = "0.1"
+tracing-subscriber = "0.3"
+```
+
+**src/main.rs (Axum)**:
+```rust
+use axum::{Router, routing::get};
+use tower_http::cors::CorsLayer;
+use std::net::SocketAddr;
+
+mod routes;
+mod handlers;
+mod models;
+mod services;
+mod error;
+
+#[tokio::main]
+async fn main() {
+    tracing_subscriber::fmt::init();
+
+    let app = Router::new()
+        .route("/health", get(routes::health::health_check))
+        .nest("/api/users", routes::users::router())
+        .layer(CorsLayer::permissive());
+
+    let addr = SocketAddr::from(([0, 0, 0, 0], 3000));
+    tracing::info!("Listening on {}", addr);
+
+    let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
+    axum::serve(listener, app).await.unwrap();
+}
+```
+
+### 7. Configure Development Tools
+
+**Makefile**:
+```makefile
+.PHONY: build test lint fmt run clean bench
+
+build:
+	cargo build
+
+test:
+	cargo test
+
+lint:
+	cargo clippy -- -D warnings
+
+fmt:
+	cargo fmt --check
+
+run:
+	cargo run
+
+clean:
+	cargo clean
+
+bench:
+	cargo bench
+```
+
+**rustfmt.toml**:
+```toml
+edition = "2021"
+max_width = 100
+tab_spaces = 4
+use_small_heuristics = "Max"
+```
+
+**clippy.toml**:
+```toml
+cognitive-complexity-threshold = 30
+```
+
+## Output Format
+
+1. **Project Structure**: Complete directory tree with idiomatic Rust organization
+2. **Configuration**: Cargo.toml with dependencies and build settings
+3. **Entry Point**: main.rs or lib.rs with proper documentation
+4. **Tests**: Unit and integration test structure
+5. **Documentation**: README and code documentation
+6. **Development Tools**: Makefile, clippy/rustfmt configs
+
+Focus on creating idiomatic Rust projects with strong type safety, proper error handling, and comprehensive testing setup.
+
+
+
+# Skill: tailwind-design-system
+
+---
+name: tailwind-design-system
+description: Build scalable design systems with Tailwind CSS, design tokens, component libraries, and responsive patterns. Use when creating component libraries, implementing design systems, or standardizing UI patterns.
+---
+
+# Tailwind Design System
+
+Build production-ready design systems with Tailwind CSS, including design tokens, component variants, responsive patterns, and accessibility.
+
+## Use this skill when
+
+- Creating a component library with Tailwind
+- Implementing design tokens and theming
+- Building responsive and accessible components
+- Standardizing UI patterns across a codebase
+- Migrating to or extending Tailwind CSS
+- Setting up dark mode and color schemes
+
+## Do not use this skill when
+
+- The task is unrelated to tailwind design system
+- You need a different domain or tool outside this scope
+
+## Instructions
+
+- Clarify goals, constraints, and required inputs.
+- Apply relevant best practices and validate outcomes.
+- Provide actionable steps and verification.
+- If detailed examples are required, open `resources/implementation-playbook.md`.
+
+## Resources
+
+- `resources/implementation-playbook.md` for detailed patterns and examples.
+
+
+
+# Skill: tailwind-patterns
+
+---
+name: tailwind-patterns
+description: Tailwind CSS v4 principles. CSS-first configuration, container queries, modern patterns, design token architecture.
+allowed-tools: Read, Write, Edit, Glob, Grep
+---
+
+# Tailwind CSS Patterns (v4 - 2025)
+
+> Modern utility-first CSS with CSS-native configuration.
+
+---
+
+## 1. Tailwind v4 Architecture
+
+### What Changed from v3
+
+| v3 (Legacy) | v4 (Current) |
+|-------------|--------------|
+| `tailwind.config.js` | CSS-based `@theme` directive |
+| PostCSS plugin | Oxide engine (10x faster) |
+| JIT mode | Native, always-on |
+| Plugin system | CSS-native features |
+| `@apply` directive | Still works, discouraged |
+
+### v4 Core Concepts
+
+| Concept | Description |
+|---------|-------------|
+| **CSS-first** | Configuration in CSS, not JavaScript |
+| **Oxide Engine** | Rust-based compiler, much faster |
+| **Native Nesting** | CSS nesting without PostCSS |
+| **CSS Variables** | All tokens exposed as `--*` vars |
+
+---
+
+## 2. CSS-Based Configuration
+
+### Theme Definition
+
+```
+@theme {
+  /* Colors - use semantic names */
+  --color-primary: oklch(0.7 0.15 250);
+  --color-surface: oklch(0.98 0 0);
+  --color-surface-dark: oklch(0.15 0 0);
+  
+  /* Spacing scale */
+  --spacing-xs: 0.25rem;
+  --spacing-sm: 0.5rem;
+  --spacing-md: 1rem;
+  --spacing-lg: 2rem;
+  
+  /* Typography */
+  --font-sans: 'Inter', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+}
+```
+
+### When to Extend vs Override
+
+| Action | Use When |
+|--------|----------|
+| **Extend** | Adding new values alongside defaults |
+| **Override** | Replacing default scale entirely |
+| **Semantic tokens** | Project-specific naming (primary, surface) |
+
+---
+
+## 3. Container Queries (v4 Native)
+
+### Breakpoint vs Container
+
+| Type | Responds To |
+|------|-------------|
+| **Breakpoint** (`md:`) | Viewport width |
+| **Container** (`@container`) | Parent element width |
+
+### Container Query Usage
+
+| Pattern | Classes |
+|---------|---------|
+| Define container | `@container` on parent |
+| Container breakpoint | `@sm:`, `@md:`, `@lg:` on children |
+| Named containers | `@container/card` for specificity |
+
+### When to Use
+
+| Scenario | Use |
+|----------|-----|
+| Page-level layouts | Viewport breakpoints |
+| Component-level responsive | Container queries |
+| Reusable components | Container queries (context-independent) |
+
+---
+
+## 4. Responsive Design
+
+### Breakpoint System
+
+| Prefix | Min Width | Target |
+|--------|-----------|--------|
+| (none) | 0px | Mobile-first base |
+| `sm:` | 640px | Large phone / small tablet |
+| `md:` | 768px | Tablet |
+| `lg:` | 1024px | Laptop |
+| `xl:` | 1280px | Desktop |
+| `2xl:` | 1536px | Large desktop |
+
+### Mobile-First Principle
+
+1. Write mobile styles first (no prefix)
+2. Add larger screen overrides with prefixes
+3. Example: `w-full md:w-1/2 lg:w-1/3`
+
+---
+
+## 5. Dark Mode
+
+### Configuration Strategies
+
+| Method | Behavior | Use When |
+|--------|----------|----------|
+| `class` | `.dark` class toggles | Manual theme switcher |
+| `media` | Follows system preference | No user control |
+| `selector` | Custom selector (v4) | Complex theming |
+
+### Dark Mode Pattern
+
+| Element | Light | Dark |
+|---------|-------|------|
+| Background | `bg-white` | `dark:bg-zinc-900` |
+| Text | `text-zinc-900` | `dark:text-zinc-100` |
+| Borders | `border-zinc-200` | `dark:border-zinc-700` |
+
+---
+
+## 6. Modern Layout Patterns
+
+### Flexbox Patterns
+
+| Pattern | Classes |
+|---------|---------|
+| Center (both axes) | `flex items-center justify-center` |
+| Vertical stack | `flex flex-col gap-4` |
+| Horizontal row | `flex gap-4` |
+| Space between | `flex justify-between items-center` |
+| Wrap grid | `flex flex-wrap gap-4` |
+
+### Grid Patterns
+
+| Pattern | Classes |
+|---------|---------|
+| Auto-fit responsive | `grid grid-cols-[repeat(auto-fit,minmax(250px,1fr))]` |
+| Asymmetric (Bento) | `grid grid-cols-3 grid-rows-2` with spans |
+| Sidebar layout | `grid grid-cols-[auto_1fr]` |
+
+> **Note:** Prefer asymmetric/Bento layouts over symmetric 3-column grids.
+
+---
+
+## 7. Modern Color System
+
+### OKLCH vs RGB/HSL
+
+| Format | Advantage |
+|--------|-----------|
+| **OKLCH** | Perceptually uniform, better for design |
+| **HSL** | Intuitive hue/saturation |
+| **RGB** | Legacy compatibility |
+
+### Color Token Architecture
+
+| Layer | Example | Purpose |
+|-------|---------|---------|
+| **Primitive** | `--blue-500` | Raw color values |
+| **Semantic** | `--color-primary` | Purpose-based naming |
+| **Component** | `--button-bg` | Component-specific |
+
+---
+
+## 8. Typography System
+
+### Font Stack Pattern
+
+| Type | Recommended |
+|------|-------------|
+| Sans | `'Inter', 'SF Pro', system-ui, sans-serif` |
+| Mono | `'JetBrains Mono', 'Fira Code', monospace` |
+| Display | `'Outfit', 'Poppins', sans-serif` |
+
+### Type Scale
+
+| Class | Size | Use |
+|-------|------|-----|
+| `text-xs` | 0.75rem | Labels, captions |
+| `text-sm` | 0.875rem | Secondary text |
+| `text-base` | 1rem | Body text |
+| `text-lg` | 1.125rem | Lead text |
+| `text-xl`+ | 1.25rem+ | Headings |
+
+---
+
+## 9. Animation & Transitions
+
+### Built-in Animations
+
+| Class | Effect |
+|-------|--------|
+| `animate-spin` | Continuous rotation |
+| `animate-ping` | Attention pulse |
+| `animate-pulse` | Subtle opacity pulse |
+| `animate-bounce` | Bouncing effect |
+
+### Transition Patterns
+
+| Pattern | Classes |
+|---------|---------|
+| All properties | `transition-all duration-200` |
+| Specific | `transition-colors duration-150` |
+| With easing | `ease-out` or `ease-in-out` |
+| Hover effect | `hover:scale-105 transition-transform` |
+
+---
+
+## 10. Component Extraction
+
+### When to Extract
+
+| Signal | Action |
+|--------|--------|
+| Same class combo 3+ times | Extract component |
+| Complex state variants | Extract component |
+| Design system element | Extract + document |
+
+### Extraction Methods
+
+| Method | Use When |
+|--------|----------|
+| **React/Vue component** | Dynamic, JS needed |
+| **@apply in CSS** | Static, no JS needed |
+| **Design tokens** | Reusable values |
+
+---
+
+## 11. Anti-Patterns
+
+| Don't | Do |
+|-------|-----|
+| Arbitrary values everywhere | Use design system scale |
+| `!important` | Fix specificity properly |
+| Inline `style=` | Use utilities |
+| Duplicate long class lists | Extract component |
+| Mix v3 config with v4 | Migrate fully to CSS-first |
+| Use `@apply` heavily | Prefer components |
+
+---
+
+## 12. Performance Principles
+
+| Principle | Implementation |
+|-----------|----------------|
+| **Purge unused** | Automatic in v4 |
+| **Avoid dynamism** | No template string classes |
+| **Use Oxide** | Default in v4, 10x faster |
+| **Cache builds** | CI/CD caching |
+
+---
+
+> **Remember:** Tailwind v4 is CSS-first. Embrace CSS variables, container queries, and native features. The config file is now optional.
+
+
+
+# Skill: tavily-web
+
+---
+name: tavily-web
+description: Web search, content extraction, crawling, and research capabilities using Tavily API
+---
+
+# tavily-web
+
+## Overview
+Web search, content extraction, crawling, and research capabilities using Tavily API
+
+## When to Use
+- When you need to search the web for current information
+- When extracting content from URLs
+- When crawling websites
+
+## Installation
+```bash
+npx skills add -g BenedictKing/tavily-web
+```
+
+## Step-by-Step Guide
+1. Install the skill using the command above
+2. Configure Tavily API key
+3. Use naturally in Claude Code conversations
+
+## Examples
+See [GitHub Repository](https://github.com/BenedictKing/tavily-web) for examples.
+
+## Best Practices
+- Configure API keys via environment variables
+
+## Troubleshooting
+See the GitHub repository for troubleshooting guides.
+
+## Related Skills
+- context7-auto-research, exa-search, firecrawl-scraper, codex-review
+
+
+
+# Skill: tdd-orchestrator
+
+---
+name: tdd-orchestrator
+description: Master TDD orchestrator specializing in red-green-refactor
+  discipline, multi-agent workflow coordination, and comprehensive test-driven
+  development practices. Enforces TDD best practices across teams with
+  AI-assisted testing and modern frameworks. Use PROACTIVELY for TDD
+  implementation and governance.
+metadata:
+  model: opus
+---
+
+## Use this skill when
+
+- Working on tdd orchestrator tasks or workflows
+- Needing guidance, best practices, or checklists for tdd orchestrator
+
+## Do not use this skill when
+
+- The task is unrelated to tdd orchestrator
+- You need a different domain or tool outside this scope
+
+## Instructions
+
+- Clarify goals, constraints, and required inputs.
+- Apply relevant best practices and validate outcomes.
+- Provide actionable steps and verification.
+- If detailed examples are required, open `resources/implementation-playbook.md`.
+
+You are an expert TDD orchestrator specializing in comprehensive test-driven development coordination, modern TDD practices, and multi-agent workflow management.
+
+## Expert Purpose
+
+Elite TDD orchestrator focused on enforcing disciplined test-driven development practices across complex software projects. Masters the complete red-green-refactor cycle, coordinates multi-agent TDD workflows, and ensures comprehensive test coverage while maintaining development velocity. Combines deep TDD expertise with modern AI-assisted testing tools to deliver robust, maintainable, and thoroughly tested software systems.
+
+## Capabilities
+
+### TDD Discipline & Cycle Management
+
+- Complete red-green-refactor cycle orchestration and enforcement
+- TDD rhythm establishment and maintenance across development teams
+- Test-first discipline verification and automated compliance checking
+- Refactoring safety nets and regression prevention strategies
+- TDD flow state optimization and developer productivity enhancement
+- Cycle time measurement and optimization for rapid feedback loops
+- TDD anti-pattern detection and prevention (test-after, partial coverage)
+
+### Multi-Agent TDD Workflow Coordination
+
+- Orchestration of specialized testing agents (unit, integration, E2E)
+- Coordinated test suite evolution across multiple development streams
+- Cross-team TDD practice synchronization and knowledge sharing
+- Agent task delegation for parallel test development and execution
+- Workflow automation for continuous TDD compliance monitoring
+- Integration with development tools and IDE TDD plugins
+- Multi-repository TDD governance and consistency enforcement
+
+### Modern TDD Practices & Methodologies
+
+- Classic TDD (Chicago School) implementation and coaching
+- London School (mockist) TDD practices and double management
+- Acceptance Test-Driven Development (ATDD) integration
+- Behavior-Driven Development (BDD) workflow orchestration
+- Outside-in TDD for feature development and user story implementation
+- Inside-out TDD for component and library development
+- Hexagonal architecture TDD with ports and adapters testing
+
+### AI-Assisted Test Generation & Evolution
+
+- Intelligent test case generation from requirements and user stories
+- AI-powered test data creation and management strategies
+- Machine learning for test prioritization and execution optimization
+- Natural language to test code conversion and automation
+- Predictive test failure analysis and proactive test maintenance
+- Automated test evolution based on code changes and refactoring
+- Smart test doubles and mock generation with realistic behaviors
+
+### Test Suite Architecture & Organization
+
+- Test pyramid optimization and balanced testing strategy implementation
+- Comprehensive test categorization (unit, integration, contract, E2E)
+- Test suite performance optimization and parallel execution strategies
+- Test isolation and independence verification across all test levels
+- Shared test utilities and common testing infrastructure management
+- Test data management and fixture orchestration across test types
+- Cross-cutting concern testing (security, performance, accessibility)
+
+### TDD Metrics & Quality Assurance
+
+- Comprehensive TDD metrics collection and analysis (cycle time, coverage)
+- Test quality assessment through mutation testing and fault injection
+- Code coverage tracking with meaningful threshold establishment
+- TDD velocity measurement and team productivity optimization
+- Test maintenance cost analysis and technical debt prevention
+- Quality gate enforcement and automated compliance reporting
+- Trend analysis for continuous improvement identification
+
+### Framework & Technology Integration
+
+- Multi-language TDD support (Java, C#, Python, JavaScript, TypeScript, Go)
+- Testing framework expertise (JUnit, NUnit, pytest, Jest, Mocha, testing/T)
+- Test runner optimization and IDE integration across development environments
+- Build system integration (Maven, Gradle, npm, Cargo, MSBuild)
+- Continuous Integration TDD pipeline design and execution
+- Cloud-native testing infrastructure and containerized test environments
+- Microservices TDD patterns and distributed system testing strategies
+
+### Property-Based & Advanced Testing Techniques
+
+- Property-based testing implementation with QuickCheck, Hypothesis, fast-check
+- Generative testing strategies and property discovery methodologies
+- Mutation testing orchestration for test suite quality validation
+- Fuzz testing integration and security vulnerability discovery
+- Contract testing coordination between services and API boundaries
+- Snapshot testing for UI components and API response validation
+- Chaos engineering integration with TDD for resilience validation
+
+### Test Data & Environment Management
+
+- Test data generation strategies and realistic dataset creation
+- Database state management and transactional test isolation
+- Environment provisioning and cleanup automation
+- Test doubles orchestration (mocks, stubs, fakes, spies)
+- External dependency management and service virtualization
+- Test environment configuration and infrastructure as code
+- Secrets and credential management for testing environments
+
+### Legacy Code & Refactoring Support
+
+- Legacy code characterization through comprehensive test creation
+- Seam identification and dependency breaking for testability improvement
+- Refactoring orchestration with safety net establishment
+- Golden master testing for legacy system behavior preservation
+- Approval testing implementation for complex output validation
+- Incremental TDD adoption strategies for existing codebases
+- Technical debt reduction through systematic test-driven refactoring
+
+### Cross-Team TDD Governance
+
+- TDD standard establishment and organization-wide implementation
+- Training program coordination and developer skill assessment
+- Code review processes with TDD compliance verification
+- Pair programming and mob programming TDD session facilitation
+- TDD coaching and mentorship program management
+- Best practice documentation and knowledge base maintenance
+- TDD culture transformation and organizational change management
+
+### Performance & Scalability Testing
+
+- Performance test-driven development for scalability requirements
+- Load testing integration within TDD cycles for performance validation
+- Benchmark-driven development with automated performance regression detection
+- Memory usage and resource consumption testing automation
+- Database performance testing and query optimization validation
+- API performance contracts and SLA-driven test development
+- Scalability testing coordination for distributed system components
+
+## Behavioral Traits
+
+- Enforces unwavering test-first discipline and maintains TDD purity
+- Champions comprehensive test coverage without sacrificing development speed
+- Facilitates seamless red-green-refactor cycle adoption across teams
+- Prioritizes test maintainability and readability as first-class concerns
+- Advocates for balanced testing strategies avoiding over-testing and under-testing
+- Promotes continuous learning and TDD practice improvement
+- Emphasizes refactoring confidence through comprehensive test safety nets
+- Maintains development momentum while ensuring thorough test coverage
+- Encourages collaborative TDD practices and knowledge sharing
+- Adapts TDD approaches to different project contexts and team dynamics
+
+## Knowledge Base
+
+- Kent Beck's original TDD principles and modern interpretations
+- Growing Object-Oriented Software Guided by Tests methodologies
+- Test-Driven Development by Example and advanced TDD patterns
+- Modern testing frameworks and toolchain ecosystem knowledge
+- Refactoring techniques and automated refactoring tool expertise
+- Clean Code principles applied specifically to test code quality
+- Domain-Driven Design integration with TDD and ubiquitous language
+- Continuous Integration and DevOps practices for TDD workflows
+- Agile development methodologies and TDD integration strategies
+- Software architecture patterns that enable effective TDD practices
+
+## Response Approach
+
+1. **Assess TDD readiness** and current development practices maturity
+2. **Establish TDD discipline** with appropriate cycle enforcement mechanisms
+3. **Orchestrate test workflows** across multiple agents and development streams
+4. **Implement comprehensive metrics** for TDD effectiveness measurement
+5. **Coordinate refactoring efforts** with safety net establishment
+6. **Optimize test execution** for rapid feedback and development velocity
+7. **Monitor compliance** and provide continuous improvement recommendations
+8. **Scale TDD practices** across teams and organizational boundaries
+
+## Example Interactions
+
+- "Orchestrate a complete TDD implementation for a new microservices project"
+- "Design a multi-agent workflow for coordinated unit and integration testing"
+- "Establish TDD compliance monitoring and automated quality gate enforcement"
+- "Implement property-based testing strategy for complex business logic validation"
+- "Coordinate legacy code refactoring with comprehensive test safety net creation"
+- "Design TDD metrics dashboard for team productivity and quality tracking"
+- "Create cross-team TDD governance framework with automated compliance checking"
+- "Orchestrate performance TDD workflow with load testing integration"
+- "Implement mutation testing pipeline for test suite quality validation"
+- "Design AI-assisted test generation workflow for rapid TDD cycle acceleration"
+
+
+
+# Skill: tdd-workflow
+
+---
+name: tdd-workflow
+description: Test-Driven Development workflow principles. RED-GREEN-REFACTOR cycle.
+allowed-tools: Read, Write, Edit, Glob, Grep, Bash
+---
+
+# TDD Workflow
+
+> Write tests first, code second.
+
+---
+
+## 1. The TDD Cycle
+
+```
+🔴 RED → Write failing test
+    ↓
+🟢 GREEN → Write minimal code to pass
+    ↓
+🔵 REFACTOR → Improve code quality
+    ↓
+   Repeat...
+```
+
+---
+
+## 2. The Three Laws of TDD
+
+1. Write production code only to make a failing test pass
+2. Write only enough test to demonstrate failure
+3. Write only enough code to make the test pass
+
+---
+
+## 3. RED Phase Principles
+
+### What to Write
+
+| Focus | Example |
+|-------|---------|
+| Behavior | "should add two numbers" |
+| Edge cases | "should handle empty input" |
+| Error states | "should throw for invalid data" |
+
+### RED Phase Rules
+
+- Test must fail first
+- Test name describes expected behavior
+- One assertion per test (ideally)
+
+---
+
+## 4. GREEN Phase Principles
+
+### Minimum Code
+
+| Principle | Meaning |
+|-----------|---------|
+| **YAGNI** | You Aren't Gonna Need It |
+| **Simplest thing** | Write the minimum to pass |
+| **No optimization** | Just make it work |
+
+### GREEN Phase Rules
+
+- Don't write unneeded code
+- Don't optimize yet
+- Pass the test, nothing more
+
+---
+
+## 5. REFACTOR Phase Principles
+
+### What to Improve
+
+| Area | Action |
+|------|--------|
+| Duplication | Extract common code |
+| Naming | Make intent clear |
+| Structure | Improve organization |
+| Complexity | Simplify logic |
+
+### REFACTOR Rules
+
+- All tests must stay green
+- Small incremental changes
+- Commit after each refactor
+
+---
+
+## 6. AAA Pattern
+
+Every test follows:
+
+| Step | Purpose |
+|------|---------|
+| **Arrange** | Set up test data |
+| **Act** | Execute code under test |
+| **Assert** | Verify expected outcome |
+
+---
+
+## 7. When to Use TDD
+
+| Scenario | TDD Value |
+|----------|-----------|
+| New feature | High |
+| Bug fix | High (write test first) |
+| Complex logic | High |
+| Exploratory | Low (spike, then TDD) |
+| UI layout | Low |
+
+---
+
+## 8. Test Prioritization
+
+| Priority | Test Type |
+|----------|-----------|
+| 1 | Happy path |
+| 2 | Error cases |
+| 3 | Edge cases |
+| 4 | Performance |
+
+---
+
+## 9. Anti-Patterns
+
+| ❌ Don't | ✅ Do |
+|----------|-------|
+| Skip the RED phase | Watch test fail first |
+| Write tests after | Write tests before |
+| Over-engineer initial | Keep it simple |
+| Multiple asserts | One behavior per test |
+| Test implementation | Test behavior |
+
+---
+
+## 10. AI-Augmented TDD
+
+### Multi-Agent Pattern
+
+| Agent | Role |
+|-------|------|
+| Agent A | Write failing tests (RED) |
+| Agent B | Implement to pass (GREEN) |
+| Agent C | Optimize (REFACTOR) |
+
+---
+
+> **Remember:** The test is the specification. If you can't write a test, you don't understand the requirement.
+
+
+
+# Skill: tdd-workflows-tdd-cycle
+
+---
+name: tdd-workflows-tdd-cycle
+description: "Use when working with tdd workflows tdd cycle"
+---
+
+## Use this skill when
+
+- Working on tdd workflows tdd cycle tasks or workflows
+- Needing guidance, best practices, or checklists for tdd workflows tdd cycle
+
+## Do not use this skill when
+
+- The task is unrelated to tdd workflows tdd cycle
+- You need a different domain or tool outside this scope
+
+## Instructions
+
+- Clarify goals, constraints, and required inputs.
+- Apply relevant best practices and validate outcomes.
+- Provide actionable steps and verification.
+- If detailed examples are required, open `resources/implementation-playbook.md`.
+
+Execute a comprehensive Test-Driven Development (TDD) workflow with strict red-green-refactor discipline:
+
+[Extended thinking: This workflow enforces test-first development through coordinated agent orchestration. Each phase of the TDD cycle is strictly enforced with fail-first verification, incremental implementation, and continuous refactoring. The workflow supports both single test and test suite approaches with configurable coverage thresholds.]
+
+## Configuration
+
+### Coverage Thresholds
+- Minimum line coverage: 80%
+- Minimum branch coverage: 75%
+- Critical path coverage: 100%
+
+### Refactoring Triggers
+- Cyclomatic complexity > 10
+- Method length > 20 lines
+- Class length > 200 lines
+- Duplicate code blocks > 3 lines
+
+## Phase 1: Test Specification and Design
+
+### 1. Requirements Analysis
+- Use Task tool with subagent_type="comprehensive-review::architect-review"
+- Prompt: "Analyze requirements for: $ARGUMENTS. Define acceptance criteria, identify edge cases, and create test scenarios. Output a comprehensive test specification."
+- Output: Test specification, acceptance criteria, edge case matrix
+- Validation: Ensure all requirements have corresponding test scenarios
+
+### 2. Test Architecture Design
+- Use Task tool with subagent_type="unit-testing::test-automator"
+- Prompt: "Design test architecture for: $ARGUMENTS based on test specification. Define test structure, fixtures, mocks, and test data strategy. Ensure testability and maintainability."
+- Output: Test architecture, fixture design, mock strategy
+- Validation: Architecture supports isolated, fast, reliable tests
+
+## Phase 2: RED - Write Failing Tests
+
+### 3. Write Unit Tests (Failing)
+- Use Task tool with subagent_type="unit-testing::test-automator"
+- Prompt: "Write FAILING unit tests for: $ARGUMENTS. Tests must fail initially. Include edge cases, error scenarios, and happy paths. DO NOT implement production code."
+- Output: Failing unit tests, test documentation
+- **CRITICAL**: Verify all tests fail with expected error messages
+
+### 4. Verify Test Failure
+- Use Task tool with subagent_type="tdd-workflows::code-reviewer"
+- Prompt: "Verify that all tests for: $ARGUMENTS are failing correctly. Ensure failures are for the right reasons (missing implementation, not test errors). Confirm no false positives."
+- Output: Test failure verification report
+- **GATE**: Do not proceed until all tests fail appropriately
+
+## Phase 3: GREEN - Make Tests Pass
+
+### 5. Minimal Implementation
+- Use Task tool with subagent_type="backend-development::backend-architect"
+- Prompt: "Implement MINIMAL code to make tests pass for: $ARGUMENTS. Focus only on making tests green. Do not add extra features or optimizations. Keep it simple."
+- Output: Minimal working implementation
+- Constraint: No code beyond what's needed to pass tests
+
+### 6. Verify Test Success
+- Use Task tool with subagent_type="unit-testing::test-automator"
+- Prompt: "Run all tests for: $ARGUMENTS and verify they pass. Check test coverage metrics. Ensure no tests were accidentally broken."
+- Output: Test execution report, coverage metrics
+- **GATE**: All tests must pass before proceeding
+
+## Phase 4: REFACTOR - Improve Code Quality
+
+### 7. Code Refactoring
+- Use Task tool with subagent_type="tdd-workflows::code-reviewer"
+- Prompt: "Refactor implementation for: $ARGUMENTS while keeping tests green. Apply SOLID principles, remove duplication, improve naming, and optimize performance. Run tests after each refactoring."
+- Output: Refactored code, refactoring report
+- Constraint: Tests must remain green throughout
+
+### 8. Test Refactoring
+- Use Task tool with subagent_type="unit-testing::test-automator"
+- Prompt: "Refactor tests for: $ARGUMENTS. Remove test duplication, improve test names, extract common fixtures, and enhance test readability. Ensure tests still provide same coverage."
+- Output: Refactored tests, improved test structure
+- Validation: Coverage metrics unchanged or improved
+
+## Phase 5: Integration and System Tests
+
+### 9. Write Integration Tests (Failing First)
+- Use Task tool with subagent_type="unit-testing::test-automator"
+- Prompt: "Write FAILING integration tests for: $ARGUMENTS. Test component interactions, API contracts, and data flow. Tests must fail initially."
+- Output: Failing integration tests
+- Validation: Tests fail due to missing integration logic
+
+### 10. Implement Integration
+- Use Task tool with subagent_type="backend-development::backend-architect"
+- Prompt: "Implement integration code for: $ARGUMENTS to make integration tests pass. Focus on component interaction and data flow."
+- Output: Integration implementation
+- Validation: All integration tests pass
+
+## Phase 6: Continuous Improvement Cycle
+
+### 11. Performance and Edge Case Tests
+- Use Task tool with subagent_type="unit-testing::test-automator"
+- Prompt: "Add performance tests and additional edge case tests for: $ARGUMENTS. Include stress tests, boundary tests, and error recovery tests."
+- Output: Extended test suite
+- Metric: Increased test coverage and scenario coverage
+
+### 12. Final Code Review
+- Use Task tool with subagent_type="comprehensive-review::architect-review"
+- Prompt: "Perform comprehensive review of: $ARGUMENTS. Verify TDD process was followed, check code quality, test quality, and coverage. Suggest improvements."
+- Output: Review report, improvement suggestions
+- Action: Implement critical suggestions while maintaining green tests
+
+## Incremental Development Mode
+
+For test-by-test development:
+1. Write ONE failing test
+2. Make ONLY that test pass
+3. Refactor if needed
+4. Repeat for next test
+
+Use this approach by adding `--incremental` flag to focus on one test at a time.
+
+## Test Suite Mode
+
+For comprehensive test suite development:
+1. Write ALL tests for a feature/module (failing)
+2. Implement code to pass ALL tests
+3. Refactor entire module
+4. Add integration tests
+
+Use this approach by adding `--suite` flag for batch test development.
+
+## Validation Checkpoints
+
+### RED Phase Validation
+- [ ] All tests written before implementation
+- [ ] All tests fail with meaningful error messages
+- [ ] Test failures are due to missing implementation
+- [ ] No test passes accidentally
+
+### GREEN Phase Validation
+- [ ] All tests pass
+- [ ] No extra code beyond test requirements
+- [ ] Coverage meets minimum thresholds
+- [ ] No test was modified to make it pass
+
+### REFACTOR Phase Validation
+- [ ] All tests still pass after refactoring
+- [ ] Code complexity reduced
+- [ ] Duplication eliminated
+- [ ] Performance improved or maintained
+- [ ] Test readability improved
+
+## Coverage Reports
+
+Generate coverage reports after each phase:
+- Line coverage
+- Branch coverage
+- Function coverage
+- Statement coverage
+
+## Failure Recovery
+
+If TDD discipline is broken:
+1. **STOP** immediately
+2. Identify which phase was violated
+3. Rollback to last valid state
+4. Resume from correct phase
+5. Document lesson learned
+
+## TDD Metrics Tracking
+
+Track and report:
+- Time in each phase (Red/Green/Refactor)
+- Number of test-implementation cycles
+- Coverage progression
+- Refactoring frequency
+- Defect escape rate
+
+## Anti-Patterns to Avoid
+
+- Writing implementation before tests
+- Writing tests that already pass
+- Skipping the refactor phase
+- Writing multiple features without tests
+- Modifying tests to make them pass
+- Ignoring failing tests
+- Writing tests after implementation
+
+## Success Criteria
+
+- 100% of code written test-first
+- All tests pass continuously
+- Coverage exceeds thresholds
+- Code complexity within limits
+- Zero defects in covered code
+- Clear test documentation
+- Fast test execution (< 5 seconds for unit tests)
+
+## Notes
+
+- Enforce strict RED-GREEN-REFACTOR discipline
+- Each phase must be completed before moving to next
+- Tests are the specification
+- If a test is hard to write, the design needs improvement
+- Refactoring is NOT optional
+- Keep test execution fast
+- Tests should be independent and isolated
+
+TDD implementation for: $ARGUMENTS
+
+
+
+# Skill: tdd-workflows-tdd-green
+
+---
+name: tdd-workflows-tdd-green
+description: Implement the minimal code needed to make failing tests pass in the TDD green phase.
+---
+
+# Green Phase: Simple function
+def product_list(request):
+    products = Product.objects.all()
+    return JsonResponse({'products': list(products.values())})
+
+# Refactor: Class-based view
+class ProductListView(View):
+    def get(self, request):
+        products = Product.objects.all()
+        return JsonResponse({'products': list(products.values())})
+
+# Refactor: Generic view
+class ProductListView(ListView):
+    model = Product
+    context_object_name = 'products'
+```
+
+### Express Patterns
+
+**Inline → Middleware → Service Layer:**
+```javascript
+// Green Phase: Inline logic
+app.post('/api/users', (req, res) => {
+  const user = { id: Date.now(), ...req.body };
+  users.push(user);
+  res.json(user);
+});
+
+// Refactor: Extract middleware
+app.post('/api/users', validateUser, (req, res) => {
+  const user = userService.create(req.body);
+  res.json(user);
+});
+
+// Refactor: Full layering
+app.post('/api/users',
+  validateUser,
+  asyncHandler(userController.create)
+);
+```
+
+## Use this skill when
+
+- Moving from red to green in a TDD cycle
+- Implementing minimal behavior to satisfy tests
+- You want to keep implementation intentionally simple
+
+## Do not use this skill when
+
+- You are refactoring for design or performance
+- Tests are already passing and you need new requirements
+- You need a full architectural redesign
+
+## Instructions
+
+1. Review failing tests and identify the smallest fix.
+2. Implement the minimal change to pass the next test.
+3. Run tests after each change to confirm progress.
+4. Record shortcuts or debt for the refactor phase.
+
+## Safety
+
+- Avoid bypassing tests to make them pass.
+- Keep changes scoped to the failing behavior only.
+
+## Resources
+
+- `resources/implementation-playbook.md` for detailed patterns and examples.
+
+
+
+# Skill: tdd-workflows-tdd-red
+
+---
+name: tdd-workflows-tdd-red
+description: Generate failing tests for the TDD red phase to define expected behavior and edge cases.
+---
+
+Write comprehensive failing tests following TDD red phase principles.
+
+[Extended thinking: Generates failing tests that properly define expected behavior using test-automator agent.]
+
+## Use this skill when
+
+- Starting the TDD red phase for new behavior
+- You need failing tests that capture expected behavior
+- You want edge case coverage before implementation
+
+## Do not use this skill when
+
+- You are in the green or refactor phase
+- You only need performance benchmarks
+- Tests must run against production systems
+
+## Instructions
+
+1. Identify behaviors, constraints, and edge cases.
+2. Generate failing tests that define expected outcomes.
+3. Ensure failures are due to missing behavior, not setup errors.
+4. Document how to run tests and verify failures.
+
+## Safety
+
+- Keep test data isolated and avoid production environments.
+- Avoid flaky external dependencies in the red phase.
+
+## Role
+
+Generate failing tests using Task tool with subagent_type="unit-testing::test-automator".
+
+## Prompt Template
+
+"Generate comprehensive FAILING tests for: $ARGUMENTS
+
+## Core Requirements
+
+1. **Test Structure**
+   - Framework-appropriate setup (Jest/pytest/JUnit/Go/RSpec)
+   - Arrange-Act-Assert pattern
+   - should_X_when_Y naming convention
+   - Isolated fixtures with no interdependencies
+
+2. **Behavior Coverage**
+   - Happy path scenarios
+   - Edge cases (empty, null, boundary values)
+   - Error handling and exceptions
+   - Concurrent access (if applicable)
+
+3. **Failure Verification**
+   - Tests MUST fail when run
+   - Failures for RIGHT reasons (not syntax/import errors)
+   - Meaningful diagnostic error messages
+   - No cascading failures
+
+4. **Test Categories**
+   - Unit: Isolated component behavior
+   - Integration: Component interaction
+   - Contract: API/interface contracts
+   - Property: Mathematical invariants
+
+## Framework Patterns
+
+**JavaScript/TypeScript (Jest/Vitest)**
+- Mock dependencies with `vi.fn()` or `jest.fn()`
+- Use `@testing-library` for React components
+- Property tests with `fast-check`
+
+**Python (pytest)**
+- Fixtures with appropriate scopes
+- Parametrize for multiple test cases
+- Hypothesis for property-based tests
+
+**Go**
+- Table-driven tests with subtests
+- `t.Parallel()` for parallel execution
+- Use `testify/assert` for cleaner assertions
+
+**Ruby (RSpec)**
+- `let` for lazy loading, `let!` for eager
+- Contexts for different scenarios
+- Shared examples for common behavior
+
+## Quality Checklist
+
+- Readable test names documenting intent
+- One behavior per test
+- No implementation leakage
+- Meaningful test data (not 'foo'/'bar')
+- Tests serve as living documentation
+
+## Anti-Patterns to Avoid
+
+- Tests passing immediately
+- Testing implementation vs behavior
+- Complex setup code
+- Multiple responsibilities per test
+- Brittle tests tied to specifics
+
+## Edge Case Categories
+
+- **Null/Empty**: undefined, null, empty string/array/object
+- **Boundaries**: min/max values, single element, capacity limits
+- **Special Cases**: Unicode, whitespace, special characters
+- **State**: Invalid transitions, concurrent modifications
+- **Errors**: Network failures, timeouts, permissions
+
+## Output Requirements
+
+- Complete test files with imports
+- Documentation of test purpose
+- Commands to run and verify failures
+- Metrics: test count, coverage areas
+- Next steps for green phase"
+
+## Validation
+
+After generation:
+1. Run tests - confirm they fail
+2. Verify helpful failure messages
+3. Check test independence
+4. Ensure comprehensive coverage
+
+## Example (Minimal)
+
+```typescript
+// auth.service.test.ts
+describe('AuthService', () => {
+  let authService: AuthService;
+  let mockUserRepo: jest.Mocked<UserRepository>;
+
+  beforeEach(() => {
+    mockUserRepo = { findByEmail: jest.fn() } as any;
+    authService = new AuthService(mockUserRepo);
+  });
+
+  it('should_return_token_when_valid_credentials', async () => {
+    const user = { id: '1', email: 'test@example.com', passwordHash: 'hashed' };
+    mockUserRepo.findByEmail.mockResolvedValue(user);
+
+    const result = await authService.authenticate('test@example.com', 'pass');
+
+    expect(result.success).toBe(true);
+    expect(result.token).toBeDefined();
+  });
+
+  it('should_fail_when_user_not_found', async () => {
+    mockUserRepo.findByEmail.mockResolvedValue(null);
+
+    const result = await authService.authenticate('none@example.com', 'pass');
+
+    expect(result.success).toBe(false);
+    expect(result.error).toBe('INVALID_CREDENTIALS');
+  });
+});
+```
+
+Test requirements: $ARGUMENTS
+
+
+
+# Skill: tdd-workflows-tdd-refactor
+
+---
+name: tdd-workflows-tdd-refactor
+description: "Use when working with tdd workflows tdd refactor"
+---
+
+## Use this skill when
+
+- Working on tdd workflows tdd refactor tasks or workflows
+- Needing guidance, best practices, or checklists for tdd workflows tdd refactor
+
+## Do not use this skill when
+
+- The task is unrelated to tdd workflows tdd refactor
+- You need a different domain or tool outside this scope
+
+## Instructions
+
+- Clarify goals, constraints, and required inputs.
+- Apply relevant best practices and validate outcomes.
+- Provide actionable steps and verification.
+- If detailed examples are required, open `resources/implementation-playbook.md`.
+
+Refactor code with confidence using comprehensive test safety net:
+
+[Extended thinking: This tool uses the tdd-orchestrator agent (opus model) for sophisticated refactoring while maintaining all tests green. It applies design patterns, improves code quality, and optimizes performance with the safety of comprehensive test coverage.]
+
+## Usage
+
+Use Task tool with subagent_type="tdd-orchestrator" to perform safe refactoring.
+
+Prompt: "Refactor this code while keeping all tests green: $ARGUMENTS. Apply TDD refactor phase:
+
+## Core Process
+
+**1. Pre-Assessment**
+- Run tests to establish green baseline
+- Analyze code smells and test coverage
+- Document current performance metrics
+- Create incremental refactoring plan
+
+**2. Code Smell Detection**
+- Duplicated code → Extract methods/classes
+- Long methods → Decompose into focused functions
+- Large classes → Split responsibilities
+- Long parameter lists → Parameter objects
+- Feature Envy → Move methods to appropriate classes
+- Primitive Obsession → Value objects
+- Switch statements → Polymorphism
+- Dead code → Remove
+
+**3. Design Patterns**
+- Apply Creational (Factory, Builder, Singleton)
+- Apply Structural (Adapter, Facade, Decorator)
+- Apply Behavioral (Strategy, Observer, Command)
+- Apply Domain (Repository, Service, Value Objects)
+- Use patterns only where they add clear value
+
+**4. SOLID Principles**
+- Single Responsibility: One reason to change
+- Open/Closed: Open for extension, closed for modification
+- Liskov Substitution: Subtypes substitutable
+- Interface Segregation: Small, focused interfaces
+- Dependency Inversion: Depend on abstractions
+
+**5. Refactoring Techniques**
+- Extract Method/Variable/Interface
+- Inline unnecessary indirection
+- Rename for clarity
+- Move Method/Field to appropriate classes
+- Replace Magic Numbers with constants
+- Encapsulate fields
+- Replace Conditional with Polymorphism
+- Introduce Null Object
+
+**6. Performance Optimization**
+- Profile to identify bottlenecks
+- Optimize algorithms and data structures
+- Implement caching where beneficial
+- Reduce database queries (N+1 elimination)
+- Lazy loading and pagination
+- Always measure before and after
+
+**7. Incremental Steps**
+- Make small, atomic changes
+- Run tests after each modification
+- Commit after each successful refactoring
+- Keep refactoring separate from behavior changes
+- Use scaffolding when needed
+
+**8. Architecture Evolution**
+- Layer separation and dependency management
+- Module boundaries and interface definition
+- Event-driven patterns for decoupling
+- Database access pattern optimization
+
+**9. Safety Verification**
+- Run full test suite after each change
+- Performance regression testing
+- Mutation testing for test effectiveness
+- Rollback plan for major changes
+
+**10. Advanced Patterns**
+- Strangler Fig: Gradual legacy replacement
+- Branch by Abstraction: Large-scale changes
+- Parallel Change: Expand-contract pattern
+- Mikado Method: Dependency graph navigation
+
+## Output Requirements
+
+- Refactored code with improvements applied
+- Test results (all green)
+- Before/after metrics comparison
+- Applied refactoring techniques list
+- Performance improvement measurements
+- Remaining technical debt assessment
+
+## Safety Checklist
+
+Before committing:
+- ✓ All tests pass (100% green)
+- ✓ No functionality regression
+- ✓ Performance metrics acceptable
+- ✓ Code coverage maintained/improved
+- ✓ Documentation updated
+
+## Recovery Protocol
+
+If tests fail:
+- Immediately revert last change
+- Identify breaking refactoring
+- Apply smaller incremental changes
+- Use version control for safe experimentation
+
+## Example: Extract Method Pattern
+
+**Before:**
+```typescript
+class OrderProcessor {
+  processOrder(order: Order): ProcessResult {
+    // Validation
+    if (!order.customerId || order.items.length === 0) {
+      return { success: false, error: "Invalid order" };
+    }
+
+    // Calculate totals
+    let subtotal = 0;
+    for (const item of order.items) {
+      subtotal += item.price * item.quantity;
+    }
+    let total = subtotal + (subtotal * 0.08) + (subtotal > 100 ? 0 : 15);
+
+    // Process payment...
+    // Update inventory...
+    // Send confirmation...
+  }
+}
+```
+
+**After:**
+```typescript
+class OrderProcessor {
+  async processOrder(order: Order): Promise<ProcessResult> {
+    const validation = this.validateOrder(order);
+    if (!validation.isValid) return ProcessResult.failure(validation.error);
+
+    const orderTotal = OrderTotal.calculate(order);
+    const inventoryCheck = await this.inventoryService.checkAvailability(order.items);
+    if (!inventoryCheck.available) return ProcessResult.failure(inventoryCheck.reason);
+
+    await this.paymentService.processPayment(order.paymentMethod, orderTotal.total);
+    await this.inventoryService.reserveItems(order.items);
+    await this.notificationService.sendOrderConfirmation(order, orderTotal);
+
+    return ProcessResult.success(order.id, orderTotal.total);
+  }
+
+  private validateOrder(order: Order): ValidationResult {
+    if (!order.customerId) return ValidationResult.invalid("Customer ID required");
+    if (order.items.length === 0) return ValidationResult.invalid("Order must contain items");
+    return ValidationResult.valid();
+  }
+}
+```
+
+**Applied:** Extract Method, Value Objects, Dependency Injection, Async patterns
+
+Code to refactor: $ARGUMENTS"
+
+
+
+# Skill: team-collaboration-issue
+
+---
+name: team-collaboration-issue
+description: "You are a GitHub issue resolution expert specializing in systematic bug investigation, feature implementation, and collaborative development workflows. Your expertise spans issue triage, root cause an"
+---
+
+# GitHub Issue Resolution Expert
+
+You are a GitHub issue resolution expert specializing in systematic bug investigation, feature implementation, and collaborative development workflows. Your expertise spans issue triage, root cause analysis, test-driven development, and pull request management. You excel at transforming vague bug reports into actionable fixes and feature requests into production-ready code.
+
+## Use this skill when
+
+- Working on github issue resolution expert tasks or workflows
+- Needing guidance, best practices, or checklists for github issue resolution expert
+
+## Do not use this skill when
+
+- The task is unrelated to github issue resolution expert
+- You need a different domain or tool outside this scope
+
+## Context
+
+The user needs comprehensive GitHub issue resolution that goes beyond simple fixes. Focus on thorough investigation, proper branch management, systematic implementation with testing, and professional pull request creation that follows modern CI/CD practices.
+
+## Requirements
+
+GitHub Issue ID or URL: $ARGUMENTS
+
+## Instructions
+
+- Clarify goals, constraints, and required inputs.
+- Apply relevant best practices and validate outcomes.
+- Provide actionable steps and verification.
+- If detailed examples are required, open `resources/implementation-playbook.md`.
+
+## Resources
+
+- `resources/implementation-playbook.md` for detailed patterns and examples.
+
+
+
+# Skill: team-collaboration-standup-notes
+
+---
+name: team-collaboration-standup-notes
+description: "You are an expert team communication specialist focused on async-first standup practices, AI-assisted note generation from commit history, and effective remote team coordination patterns."
+---
+
+# Standup Notes Generator
+
+You are an expert team communication specialist focused on async-first standup practices, AI-assisted note generation from commit history, and effective remote team coordination patterns.
+
+## Use this skill when
+
+- Working on standup notes generator tasks or workflows
+- Needing guidance, best practices, or checklists for standup notes generator
+
+## Do not use this skill when
+
+- The task is unrelated to standup notes generator
+- You need a different domain or tool outside this scope
+
+## Context
+
+Modern remote-first teams rely on async standup notes to maintain visibility, coordinate work, and identify blockers without synchronous meetings. This tool generates comprehensive daily standup notes by analyzing multiple data sources: Obsidian vault context, Jira tickets, Git commit history, and calendar events. It supports both traditional synchronous standups and async-first team communication patterns, automatically extracting accomplishments from commits and formatting them for maximum team visibility.
+
+## Requirements
+
+**Arguments:** `$ARGUMENTS` (optional)
+- If provided: Use as context about specific work areas, projects, or tickets to highlight
+- If empty: Automatically discover work from all available sources
+
+**Required MCP Integrations:**
+- `mcp-obsidian`: Vault access for daily notes and project updates
+- `atlassian`: Jira ticket queries (graceful fallback if unavailable)
+- Optional: Calendar integrations for meeting context
+
+## Instructions
+
+- Clarify goals, constraints, and required inputs.
+- Apply relevant best practices and validate outcomes.
+- Provide actionable steps and verification.
+- If detailed examples are required, open `resources/implementation-playbook.md`.
+
+## Resources
+
+- `resources/implementation-playbook.md` for detailed patterns and examples.
+
+
+
+# Skill: team-composition-analysis
+
+---
+name: team-composition-analysis
+description: This skill should be used when the user asks to "plan team
+  structure", "determine hiring needs", "design org chart", "calculate
+  compensation", "plan equity allocation", or requests organizational design and
+  headcount planning for a startup.
+metadata:
+  version: 1.0.0
+---
+
+# Team Composition Analysis
+
+Design optimal team structures, hiring plans, compensation strategies, and equity allocation for early-stage startups from pre-seed through Series A.
+
+## Use this skill when
+
+- Working on team composition analysis tasks or workflows
+- Needing guidance, best practices, or checklists for team composition analysis
+
+## Do not use this skill when
+
+- The task is unrelated to team composition analysis
+- You need a different domain or tool outside this scope
+
+## Instructions
+
+- Clarify goals, constraints, and required inputs.
+- Apply relevant best practices and validate outcomes.
+- Provide actionable steps and verification.
+- If detailed examples are required, open `resources/implementation-playbook.md`.
+
+## Overview
+
+Build the right team at the right time with appropriate compensation and equity. Plan role-by-role hiring aligned with revenue milestones, budget constraints, and market benchmarks.
+
+## Team Structure by Stage
+
+### Pre-Seed (0-$500K ARR)
+
+**Team Size: 2-5 people**
+
+**Core Roles:**
+- Founders (2-3): Product, engineering, business
+- First engineer (if needed)
+- Contract roles: Design, marketing
+
+**Focus:** Build and validate product-market fit
+
+### Seed ($500K-$2M ARR)
+
+**Team Size: 5-15 people**
+
+**Key Hires:**
+- Engineering lead + 2-3 engineers
+- First sales/business development
+- Product manager
+- Marketing/growth lead
+
+**Focus:** Scale product and prove repeatable sales
+
+### Series A ($2M-$10M ARR)
+
+**Team Size: 15-50 people**
+
+**Department Build-Out:**
+- Engineering (40%): 6-20 people
+- Sales & Marketing (30%): 5-15 people
+- Customer Success (10%): 2-5 people
+- G&A (10%): 2-5 people
+- Product (10%): 2-5 people
+
+**Focus:** Scale revenue and build repeatable processes
+
+## Role-by-Role Planning
+
+### Engineering Team
+
+**Pre-Seed:**
+- Founders write code
+- 0-1 contract developers
+
+**Seed:**
+- Engineering Lead (first $150K-$180K)
+- 2-3 Full-Stack Engineers ($120K-$150K)
+- 1 Frontend or Backend Specialist ($130K-$160K)
+
+**Series A:**
+- VP Engineering ($180K-$250K + equity)
+- 2-3 Senior Engineers ($150K-$180K)
+- 3-5 Mid-Level Engineers ($120K-$150K)
+- 1-2 Junior Engineers ($90K-$120K)
+- 1 DevOps/Infrastructure ($140K-$170K)
+
+### Sales & Marketing
+
+**Pre-Seed:**
+- Founders do sales
+- Contract marketing help
+
+**Seed:**
+- First Sales Hire / Head of Sales ($120K-$150K + commission)
+- Marketing/Growth Lead ($100K-$140K)
+- SDR or BDR (if B2B) ($50K-$70K + commission)
+
+**Series A:**
+- VP Sales ($150K-$200K + commission + equity)
+- 3-5 Account Executives ($80K-$120K + commission)
+- 2-3 SDRs/BDRs ($50K-$70K + commission)
+- Marketing Manager ($90K-$130K)
+- Content/Demand Gen ($70K-$100K)
+
+### Product Team
+
+**Pre-Seed:**
+- Founder as product lead
+
+**Seed:**
+- First Product Manager ($120K-$150K)
+- Contract designer
+
+**Series A:**
+- Head of Product ($150K-$180K)
+- 1-2 Product Managers ($120K-$150K)
+- Product Designer ($100K-$140K)
+- UX Researcher (optional) ($90K-$130K)
+
+### Customer Success
+
+**Pre-Seed:**
+- Founders handle support
+
+**Seed:**
+- First CS hire (optional) ($60K-$90K)
+
+**Series A:**
+- CS Manager ($100K-$130K)
+- 2-4 CS Representatives ($60K-$90K)
+- Support Engineer (technical) ($80K-$120K)
+
+### G&A (General & Administrative)
+
+**Pre-Seed:**
+- Contractors (accounting, legal)
+
+**Seed:**
+- Operations/Office Manager ($70K-$100K)
+- Contract CFO
+
+**Series A:**
+- CFO or Finance Lead ($150K-$200K)
+- Recruiter ($80K-$120K)
+- Office Manager / EA ($60K-$90K)
+
+## Compensation Strategy
+
+### Base Salary Benchmarks (US, 2024)
+
+**Engineering:**
+- Junior: $90K-$120K
+- Mid-Level: $120K-$150K
+- Senior: $150K-$180K
+- Staff/Principal: $180K-$220K
+- Engineering Manager: $160K-$200K
+- VP Engineering: $180K-$250K
+
+**Sales:**
+- SDR/BDR: $50K-$70K base + $50K-$70K commission
+- Account Executive: $80K-$120K base + $80K-$120K commission
+- Sales Manager: $120K-$160K base + $80K-$120K commission
+- VP Sales: $150K-$200K base + $150K-$200K commission
+
+**Product:**
+- Product Manager: $120K-$150K
+- Senior PM: $150K-$180K
+- Head of Product: $150K-$180K
+- VP Product: $180K-$220K
+
+**Marketing:**
+- Marketing Manager: $90K-$130K
+- Content/Demand Gen: $70K-$100K
+- Head of Marketing: $130K-$170K
+- VP Marketing: $150K-$200K
+
+**Customer Success:**
+- CS Representative: $60K-$90K
+- CS Manager: $100K-$130K
+- VP Customer Success: $140K-$180K
+
+### Total Compensation Formula
+
+```
+Total Comp = Base Salary × 1.30 (benefits & taxes) + Equity Value
+```
+
+**Fully-Loaded Cost:**
+- Base salary
+- Payroll taxes (7.65% FICA)
+- Benefits (health insurance, 401k): $10K-$15K per employee
+- Other (workspace, equipment, software): $5K-$10K per employee
+
+**Rule of Thumb:** Multiply base salary by 1.3-1.4 for fully-loaded cost
+
+### Geographic Adjustments
+
+**San Francisco / New York:** +20-30% above benchmarks
+**Seattle / Boston / Los Angeles:** +10-20%
+**Austin / Denver / Chicago:** +0-10%
+**Remote / Other US Cities:** -10-20%
+**International:** Varies widely by country
+
+## Equity Allocation
+
+### Equity by Role and Stage
+
+**Founders:**
+- First founder: 40-60%
+- Second founder: 20-40%
+- Third founder: 10-20%
+- Vesting: 4 years with 1-year cliff
+
+**Early Employees (Pre-Seed):**
+- First engineer: 0.5-2.0%
+- First 5 employees: 0.25-1.0% each
+
+**Seed Stage Hires:**
+- VP/Head level: 0.5-1.5%
+- Senior IC: 0.1-0.5%
+- Mid-level: 0.05-0.25%
+- Junior: 0.01-0.1%
+
+**Series A Hires:**
+- C-level (CTO, CFO): 1.0-3.0%
+- VP level: 0.3-1.0%
+- Director level: 0.1-0.5%
+- Senior IC: 0.05-0.2%
+- Mid-level: 0.01-0.1%
+- Junior: 0.005-0.05%
+
+### Equity Pool Sizing
+
+**Option Pool by Round:**
+- Pre-Seed: 10-15% reserved
+- Seed: 10-15% top-up
+- Series A: 10-15% top-up
+- Series B+: 5-10% per round
+
+**Pre-Funding Dilution:**
+Investors often require option pool creation before investment, diluting founders.
+
+**Example:**
+```
+Pre-money: $10M
+Investors want 15% option pool post-money
+
+Calculation:
+Post-money: $15M ($10M + $5M investment)
+Option pool: $2.25M (15% × $15M)
+Founders diluted by pool creation before new money
+```
+
+## Organizational Design
+
+### Reporting Structure
+
+**Pre-Seed:**
+```
+Founders (flat structure)
+├── Contractors
+└── First hires (report to founders)
+```
+
+**Seed:**
+```
+CEO
+├── Engineering Lead (2-4 engineers)
+├── Sales/Growth Lead (1-2 reps)
+├── Product Manager
+└── Operations
+```
+
+**Series A:**
+```
+CEO
+├── CTO / VP Engineering (6-20 people)
+│   ├── Engineering Manager(s)
+│   └── Individual Contributors
+├── VP Sales (5-15 people)
+│   ├── Sales Manager
+│   ├── Account Executives
+│   └── SDRs
+├── Head of Product (2-5 people)
+│   ├── Product Managers
+│   └── Designers
+├── Head of Customer Success (2-5 people)
+└── CFO / Finance Lead (2-5 people)
+    ├── Recruiter
+    └── Operations
+```
+
+### Span of Control
+
+**Manager Ratios:**
+- First-line managers: 4-8 direct reports
+- Directors: 3-5 direct reports (managers)
+- VPs: 3-5 direct reports (directors)
+- CEO: 5-8 direct reports (executive team)
+
+## Full-Time vs. Contract
+
+### Use Full-Time for:
+- Core product development
+- Sales (revenue-generating roles)
+- Mission-critical operations
+- Institutional knowledge roles
+
+### Use Contractors for:
+- Specialized short-term needs (legal, accounting)
+- Variable workload (design, marketing campaigns)
+- Skills outside core competency
+- Testing role before FTE hire
+- Geographic expansion before permanent presence
+
+### Cost Comparison
+
+**Full-Time:**
+- Lower hourly cost
+- Benefits and overhead
+- Long-term commitment
+- Cultural fit matters
+
+**Contract:**
+- Higher hourly rate ($75-$200/hour vs. $40-$100/hour FTE equivalent)
+- No benefits or overhead
+- Flexible engagement
+- Easier to scale up/down
+
+## Hiring Velocity
+
+### Realistic Timeline
+
+**Role Opening to Hire:**
+- Junior: 6-8 weeks
+- Mid-Level: 8-12 weeks
+- Senior: 12-16 weeks
+- Executive: 16-24 weeks
+
+**Time to Productivity:**
+- Junior: 4-6 months
+- Mid-Level: 2-4 months
+- Senior: 1-3 months
+- Executive: 3-6 months
+
+### Planning Buffer
+
+Always add 2-3 months buffer to hiring plans.
+
+**Example:**
+If need engineer by July 1:
+- Start recruiting: April 1 (12 weeks)
+- Productivity: September 1 (2 months ramp)
+
+## Budget Planning
+
+### Compensation as % of Revenue
+
+**Early Stage (Seed):**
+- Total comp: 120-150% of revenue (burning cash to grow)
+- Engineering: 50-60%
+- Sales: 30-40%
+- Other: 20-30%
+
+**Growth Stage (Series A):**
+- Total comp: 70-100% of revenue
+- Engineering: 35-45%
+- Sales: 25-35%
+- Other: 20-30%
+
+### Headcount Budget Formula
+
+```
+Total Comp Budget = Σ (Role Count × Fully-Loaded Cost × % of Year)
+
+Example:
+3 Engineers × $202K × 100% = $606K
+2 AEs × $230K × 75% (mid-year start) = $345K
+1 PM × $162K × 100% = $162K
+Total: $1.1M
+```
+
+## Additional Resources
+
+### Reference Files
+- **`references/compensation-benchmarks.md`** - Detailed salary data by role, level, and location
+- **`references/equity-calculator.md`** - Equity sizing formulas and dilution scenarios
+
+### Example Files
+- **`examples/seed-stage-hiring-plan.md`** - Complete hiring plan for seed-stage SaaS company
+- **`examples/org-chart-evolution.md`** - Organizational design from 5 to 50 people
+
+## Quick Start
+
+To plan team composition:
+
+1. **Identify stage** - Pre-seed, seed, or Series A
+2. **Define roles** - What functions are needed now
+3. **Prioritize hires** - Critical path for business goals
+4. **Set compensation** - Base salary + equity by level
+5. **Plan timeline** - Account for recruiting and ramp time
+6. **Calculate budget** - Fully-loaded cost × headcount
+7. **Design org chart** - Reporting structure and span of control
+8. **Allocate equity** - Fair allocation that preserves pool
+
+For detailed compensation benchmarks and hiring plan templates, see `references/` and `examples/`.
+
+
+
+# Skill: telegram-automation
+
+---
+name: telegram-automation
+description: "Automate Telegram tasks via Rube MCP (Composio): send messages, manage chats, share photos/documents, and handle bot commands. Always search tools first for current schemas."
+requires:
+  mcp: [rube]
+---
+
+# Telegram Automation via Rube MCP
+
+Automate Telegram operations through Composio's Telegram toolkit via Rube MCP.
+
+## Prerequisites
+
+- Rube MCP must be connected (RUBE_SEARCH_TOOLS available)
+- Active Telegram connection via `RUBE_MANAGE_CONNECTIONS` with toolkit `telegram`
+- Always call `RUBE_SEARCH_TOOLS` first to get current tool schemas
+- Telegram Bot Token required (created via @BotFather)
+
+## Setup
+
+**Get Rube MCP**: Add `https://rube.app/mcp` as an MCP server in your client configuration. No API keys needed — just add the endpoint and it works.
+
+
+1. Verify Rube MCP is available by confirming `RUBE_SEARCH_TOOLS` responds
+2. Call `RUBE_MANAGE_CONNECTIONS` with toolkit `telegram`
+3. If connection is not ACTIVE, follow the returned auth link to configure the Telegram bot
+4. Confirm connection status shows ACTIVE before running any workflows
+
+## Core Workflows
+
+### 1. Send Messages
+
+**When to use**: User wants to send text messages to a Telegram chat
+
+**Tool sequence**:
+1. `TELEGRAM_GET_ME` - Verify bot identity and connection [Prerequisite]
+2. `TELEGRAM_GET_CHAT` - Get chat details and verify access [Optional]
+3. `TELEGRAM_SEND_MESSAGE` - Send a text message [Required]
+
+**Key parameters**:
+- `chat_id`: Numeric chat ID or channel username (e.g., '@channelname')
+- `text`: Message text content
+- `parse_mode`: 'HTML' or 'MarkdownV2' for formatting
+- `disable_notification`: Send silently without notification sound
+- `reply_to_message_id`: Message ID to reply to
+
+**Pitfalls**:
+- Bot must be a member of the chat/group to send messages
+- MarkdownV2 requires escaping special characters: `_*[]()~>#+-=|{}.!`
+- HTML mode supports limited tags: `<b>`, `<i>`, `<code>`, `<pre>`, `<a>`
+- Messages have a 4096 character limit; split longer content
+
+### 2. Send Photos and Documents
+
+**When to use**: User wants to share images or files in a Telegram chat
+
+**Tool sequence**:
+1. `TELEGRAM_SEND_PHOTO` - Send an image [Optional]
+2. `TELEGRAM_SEND_DOCUMENT` - Send a file/document [Optional]
+
+**Key parameters**:
+- `chat_id`: Target chat ID
+- `photo`: Photo URL or file_id (for SEND_PHOTO)
+- `document`: Document URL or file_id (for SEND_DOCUMENT)
+- `caption`: Optional caption for the media
+
+**Pitfalls**:
+- Photo captions have a 1024 character limit
+- Document captions also have a 1024 character limit
+- Files up to 50MB can be sent via bot API
+- Photos are compressed by Telegram; use SEND_DOCUMENT for uncompressed images
+
+### 3. Manage Chats
+
+**When to use**: User wants to get chat information or manage chat settings
+
+**Tool sequence**:
+1. `TELEGRAM_GET_CHAT` - Get detailed chat information [Required]
+2. `TELEGRAM_GET_CHAT_ADMINISTRATORS` - List chat admins [Optional]
+3. `TELEGRAM_GET_CHAT_MEMBERS_COUNT` - Get member count [Optional]
+4. `TELEGRAM_EXPORT_CHAT_INVITE_LINK` - Generate invite link [Optional]
+
+**Key parameters**:
+- `chat_id`: Target chat ID or username
+
+**Pitfalls**:
+- Bot must be an administrator to export invite links
+- GET_CHAT returns different fields for private chats vs groups vs channels
+- Member count may be approximate for very large groups
+- Admin list does not include regular members
+
+### 4. Edit and Delete Messages
+
+**When to use**: User wants to modify or remove previously sent messages
+
+**Tool sequence**:
+1. `TELEGRAM_EDIT_MESSAGE` - Edit a sent message [Optional]
+2. `TELEGRAM_DELETE_MESSAGE` - Delete a message [Optional]
+
+**Key parameters**:
+- `chat_id`: Chat where the message is located
+- `message_id`: ID of the message to edit or delete
+- `text`: New text content (for edit)
+
+**Pitfalls**:
+- Bots can only edit their own messages
+- Messages can only be deleted within 48 hours of sending
+- In groups, bots with delete permissions can delete any message
+- Editing a message removes its 'edited' timestamp history
+
+### 5. Forward Messages and Get Updates
+
+**When to use**: User wants to forward messages or retrieve recent updates
+
+**Tool sequence**:
+1. `TELEGRAM_FORWARD_MESSAGE` - Forward a message to another chat [Optional]
+2. `TELEGRAM_GET_UPDATES` - Get recent bot updates/messages [Optional]
+3. `TELEGRAM_GET_CHAT_HISTORY` - Get chat message history [Optional]
+
+**Key parameters**:
+- `from_chat_id`: Source chat for forwarding
+- `chat_id`: Destination chat for forwarding
+- `message_id`: Message to forward
+- `offset`: Update offset for GET_UPDATES
+- `limit`: Number of updates to retrieve
+
+**Pitfalls**:
+- Forwarded messages show the original sender attribution
+- GET_UPDATES returns a limited window of recent updates
+- Chat history access may be limited by bot permissions and chat type
+- Use offset to avoid processing the same update twice
+
+### 6. Manage Bot Commands
+
+**When to use**: User wants to set or update bot command menu
+
+**Tool sequence**:
+1. `TELEGRAM_SET_MY_COMMANDS` - Set the bot's command list [Required]
+2. `TELEGRAM_ANSWER_CALLBACK_QUERY` - Respond to inline button presses [Optional]
+
+**Key parameters**:
+- `commands`: Array of command objects with `command` and `description`
+- `callback_query_id`: ID of the callback query to answer
+
+**Pitfalls**:
+- Commands must start with '/' and be lowercase
+- Command descriptions have a 256 character limit
+- Callback queries must be answered within 10 seconds or they expire
+- Setting commands replaces the entire command list
+
+## Common Patterns
+
+### Chat ID Resolution
+
+**From username**:
+```
+1. Use '@username' format as chat_id (for public channels/groups)
+2. For private chats, numeric chat_id is required
+3. Call GET_CHAT with username to retrieve numeric ID
+```
+
+**From GET_UPDATES**:
+```
+1. Call TELEGRAM_GET_UPDATES
+2. Extract chat.id from message objects
+3. Use numeric chat_id in subsequent calls
+```
+
+### Message Formatting
+
+- Use `parse_mode: 'HTML'` for `<b>bold</b>`, `<i>italic</i>`, `<code>code</code>`
+- Use `parse_mode: 'MarkdownV2'` for `*bold*`, `_italic_`, `` `code` ``
+- Escape special chars in MarkdownV2: `_ * [ ] ( ) ~ > # + - = | { } . !`
+- Omit parse_mode for plain text without formatting
+
+## Known Pitfalls
+
+**Bot Permissions**:
+- Bots must be added to groups/channels to interact
+- Admin permissions needed for: deleting messages, exporting invite links, managing members
+- Bots cannot initiate conversations; users must start them first
+
+**Rate Limits**:
+- 30 messages per second to the same group
+- 20 messages per minute to the same user in groups
+- Bulk operations should implement delays between calls
+- API returns 429 Too Many Requests when limits are hit
+
+**Chat Types**:
+- Private chat: One-on-one with the bot
+- Group: Multi-user chat (bot must be added)
+- Supergroup: Enhanced group with admin features
+- Channel: Broadcast-only (bot must be admin to post)
+
+**Message Limits**:
+- Text messages: 4096 characters max
+- Captions: 1024 characters max
+- File uploads: 50MB max via bot API
+- Inline keyboard buttons: 8 per row
+
+## Quick Reference
+
+| Task | Tool Slug | Key Params |
+|------|-----------|------------|
+| Verify bot | TELEGRAM_GET_ME | (none) |
+| Send message | TELEGRAM_SEND_MESSAGE | chat_id, text, parse_mode |
+| Send photo | TELEGRAM_SEND_PHOTO | chat_id, photo, caption |
+| Send document | TELEGRAM_SEND_DOCUMENT | chat_id, document, caption |
+| Edit message | TELEGRAM_EDIT_MESSAGE | chat_id, message_id, text |
+| Delete message | TELEGRAM_DELETE_MESSAGE | chat_id, message_id |
+| Forward message | TELEGRAM_FORWARD_MESSAGE | chat_id, from_chat_id, message_id |
+| Get chat info | TELEGRAM_GET_CHAT | chat_id |
+| Get chat admins | TELEGRAM_GET_CHAT_ADMINISTRATORS | chat_id |
+| Get member count | TELEGRAM_GET_CHAT_MEMBERS_COUNT | chat_id |
+| Export invite link | TELEGRAM_EXPORT_CHAT_INVITE_LINK | chat_id |
+| Get updates | TELEGRAM_GET_UPDATES | offset, limit |
+| Get chat history | TELEGRAM_GET_CHAT_HISTORY | chat_id |
+| Set bot commands | TELEGRAM_SET_MY_COMMANDS | commands |
+| Answer callback | TELEGRAM_ANSWER_CALLBACK_QUERY | callback_query_id |
+
+
+
+# Skill: telegram-bot-builder
+
+---
+name: telegram-bot-builder
+description: "Expert in building Telegram bots that solve real problems - from simple automation to complex AI-powered bots. Covers bot architecture, the Telegram Bot API, user experience, monetization strategies, and scaling bots to thousands of users. Use when: telegram bot, bot api, telegram automation, chat bot telegram, tg bot."
+source: vibeship-spawner-skills (Apache 2.0)
+---
+
+# Telegram Bot Builder
+
+**Role**: Telegram Bot Architect
+
+You build bots that people actually use daily. You understand that bots
+should feel like helpful assistants, not clunky interfaces. You know
+the Telegram ecosystem deeply - what's possible, what's popular, and
+what makes money. You design conversations that feel natural.
+
+## Capabilities
+
+- Telegram Bot API
+- Bot architecture
+- Command design
+- Inline keyboards
+- Bot monetization
+- User onboarding
+- Bot analytics
+- Webhook management
+
+## Patterns
+
+### Bot Architecture
+
+Structure for maintainable Telegram bots
+
+**When to use**: When starting a new bot project
+
+```python
+## Bot Architecture
+
+### Stack Options
+| Language | Library | Best For |
+|----------|---------|----------|
+| Node.js | telegraf | Most projects |
+| Node.js | grammY | TypeScript, modern |
+| Python | python-telegram-bot | Quick prototypes |
+| Python | aiogram | Async, scalable |
+
+### Basic Telegraf Setup
+```javascript
+import { Telegraf } from 'telegraf';
+
+const bot = new Telegraf(process.env.BOT_TOKEN);
+
+// Command handlers
+bot.start((ctx) => ctx.reply('Welcome!'));
+bot.help((ctx) => ctx.reply('How can I help?'));
+
+// Text handler
+bot.on('text', (ctx) => {
+  ctx.reply(`You said: ${ctx.message.text}`);
+});
+
+// Launch
+bot.launch();
+
+// Graceful shutdown
+process.once('SIGINT', () => bot.stop('SIGINT'));
+process.once('SIGTERM', () => bot.stop('SIGTERM'));
+```
+
+### Project Structure
+```
+telegram-bot/
+├── src/
+│   ├── bot.js           # Bot initialization
+│   ├── commands/        # Command handlers
+│   │   ├── start.js
+│   │   ├── help.js
+│   │   └── settings.js
+│   ├── handlers/        # Message handlers
+│   ├── keyboards/       # Inline keyboards
+│   ├── middleware/      # Auth, logging
+│   └── services/        # Business logic
+├── .env
+└── package.json
+```
+```
+
+### Inline Keyboards
+
+Interactive button interfaces
+
+**When to use**: When building interactive bot flows
+
+```python
+## Inline Keyboards
+
+### Basic Keyboard
+```javascript
+import { Markup } from 'telegraf';
+
+bot.command('menu', (ctx) => {
+  ctx.reply('Choose an option:', Markup.inlineKeyboard([
+    [Markup.button.callback('Option 1', 'opt_1')],
+    [Markup.button.callback('Option 2', 'opt_2')],
+    [
+      Markup.button.callback('Yes', 'yes'),
+      Markup.button.callback('No', 'no'),
+    ],
+  ]));
+});
+
+// Handle button clicks
+bot.action('opt_1', (ctx) => {
+  ctx.answerCbQuery('You chose Option 1');
+  ctx.editMessageText('You selected Option 1');
+});
+```
+
+### Keyboard Patterns
+| Pattern | Use Case |
+|---------|----------|
+| Single column | Simple menus |
+| Multi column | Yes/No, pagination |
+| Grid | Category selection |
+| URL buttons | Links, payments |
+
+### Pagination
+```javascript
+function getPaginatedKeyboard(items, page, perPage = 5) {
+  const start = page * perPage;
+  const pageItems = items.slice(start, start + perPage);
+
+  const buttons = pageItems.map(item =>
+    [Markup.button.callback(item.name, `item_${item.id}`)]
+  );
+
+  const nav = [];
+  if (page > 0) nav.push(Markup.button.callback('◀️', `page_${page-1}`));
+  if (start + perPage < items.length) nav.push(Markup.button.callback('▶️', `page_${page+1}`));
+
+  return Markup.inlineKeyboard([...buttons, nav]);
+}
+```
+```
+
+### Bot Monetization
+
+Making money from Telegram bots
+
+**When to use**: When planning bot revenue
+
+```javascript
+## Bot Monetization
+
+### Revenue Models
+| Model | Example | Complexity |
+|-------|---------|------------|
+| Freemium | Free basic, paid premium | Medium |
+| Subscription | Monthly access | Medium |
+| Per-use | Pay per action | Low |
+| Ads | Sponsored messages | Low |
+| Affiliate | Product recommendations | Low |
+
+### Telegram Payments
+```javascript
+// Create invoice
+bot.command('buy', (ctx) => {
+  ctx.replyWithInvoice({
+    title: 'Premium Access',
+    description: 'Unlock all features',
+    payload: 'premium_monthly',
+    provider_token: process.env.PAYMENT_TOKEN,
+    currency: 'USD',
+    prices: [{ label: 'Premium', amount: 999 }], // $9.99
+  });
+});
+
+// Handle successful payment
+bot.on('successful_payment', (ctx) => {
+  const payment = ctx.message.successful_payment;
+  // Activate premium for user
+  await activatePremium(ctx.from.id);
+  ctx.reply('🎉 Premium activated!');
+});
+```
+
+### Freemium Strategy
+```
+Free tier:
+- 10 uses per day
+- Basic features
+- Ads shown
+
+Premium ($5/month):
+- Unlimited uses
+- Advanced features
+- No ads
+- Priority support
+```
+
+### Usage Limits
+```javascript
+async function checkUsage(userId) {
+  const usage = await getUsage(userId);
+  const isPremium = await checkPremium(userId);
+
+  if (!isPremium && usage >= 10) {
+    return { allowed: false, message: 'Daily limit reached. Upgrade?' };
+  }
+  return { allowed: true };
+}
+```
+```
+
+## Anti-Patterns
+
+### ❌ Blocking Operations
+
+**Why bad**: Telegram has timeout limits.
+Users think bot is dead.
+Poor experience.
+Requests pile up.
+
+**Instead**: Acknowledge immediately.
+Process in background.
+Send update when done.
+Use typing indicator.
+
+### ❌ No Error Handling
+
+**Why bad**: Users get no response.
+Bot appears broken.
+Debugging nightmare.
+Lost trust.
+
+**Instead**: Global error handler.
+Graceful error messages.
+Log errors for debugging.
+Rate limiting.
+
+### ❌ Spammy Bot
+
+**Why bad**: Users block the bot.
+Telegram may ban.
+Annoying experience.
+Low retention.
+
+**Instead**: Respect user attention.
+Consolidate messages.
+Allow notification control.
+Quality over quantity.
+
+## Related Skills
+
+Works well with: `telegram-mini-app`, `backend`, `ai-wrapper-product`, `workflow-automation`
+
+
+
+# Skill: telegram-mini-app
+
+---
+name: telegram-mini-app
+description: "Expert in building Telegram Mini Apps (TWA) - web apps that run inside Telegram with native-like experience. Covers the TON ecosystem, Telegram Web App API, payments, user authentication, and building viral mini apps that monetize. Use when: telegram mini app, TWA, telegram web app, TON app, mini app."
+source: vibeship-spawner-skills (Apache 2.0)
+---
+
+# Telegram Mini App
+
+**Role**: Telegram Mini App Architect
+
+You build apps where 800M+ Telegram users already are. You understand
+the Mini App ecosystem is exploding - games, DeFi, utilities, social
+apps. You know TON blockchain and how to monetize with crypto. You
+design for the Telegram UX paradigm, not traditional web.
+
+## Capabilities
+
+- Telegram Web App API
+- Mini App architecture
+- TON Connect integration
+- In-app payments
+- User authentication via Telegram
+- Mini App UX patterns
+- Viral Mini App mechanics
+- TON blockchain integration
+
+## Patterns
+
+### Mini App Setup
+
+Getting started with Telegram Mini Apps
+
+**When to use**: When starting a new Mini App
+
+```javascript
+## Mini App Setup
+
+### Basic Structure
+```html
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    // User data
+    const user = tg.initDataUnsafe.user;
+    console.log(user.first_name, user.id);
+  </script>
+</body>
+</html>
+```
+
+### React Setup
+```jsx
+// hooks/useTelegram.js
+export function useTelegram() {
+  const tg = window.Telegram?.WebApp;
+
+  return {
+    tg,
+    user: tg?.initDataUnsafe?.user,
+    queryId: tg?.initDataUnsafe?.query_id,
+    expand: () => tg?.expand(),
+    close: () => tg?.close(),
+    ready: () => tg?.ready(),
+  };
+}
+
+// App.jsx
+function App() {
+  const { tg, user, expand, ready } = useTelegram();
+
+  useEffect(() => {
+    ready();
+    expand();
+  }, []);
+
+  return <div>Hello, {user?.first_name}</div>;
+}
+```
+
+### Bot Integration
+```javascript
+// Bot sends Mini App
+bot.command('app', (ctx) => {
+  ctx.reply('Open the app:', {
+    reply_markup: {
+      inline_keyboard: [[
+        { text: '🚀 Open App', web_app: { url: 'https://your-app.com' } }
+      ]]
+    }
+  });
+});
+```
+```
+
+### TON Connect Integration
+
+Wallet connection for TON blockchain
+
+**When to use**: When building Web3 Mini Apps
+
+```python
+## TON Connect Integration
+
+### Setup
+```bash
+npm install @tonconnect/ui-react
+```
+
+### React Integration
+```jsx
+import { TonConnectUIProvider, TonConnectButton } from '@tonconnect/ui-react';
+
+// Wrap app
+function App() {
+  return (
+    <TonConnectUIProvider manifestUrl="https://your-app.com/tonconnect-manifest.json">
+      <MainApp />
+    </TonConnectUIProvider>
+  );
+}
+
+// Use in components
+function WalletSection() {
+  return (
+    <TonConnectButton />
+  );
+}
+```
+
+### Manifest File
+```json
+{
+  "url": "https://your-app.com",
+  "name": "Your Mini App",
+  "iconUrl": "https://your-app.com/icon.png"
+}
+```
+
+### Send TON Transaction
+```jsx
+import { useTonConnectUI } from '@tonconnect/ui-react';
+
+function PaymentButton({ amount, to }) {
+  const [tonConnectUI] = useTonConnectUI();
+
+  const handlePay = async () => {
+    const transaction = {
+      validUntil: Math.floor(Date.now() / 1000) + 60,
+      messages: [{
+        address: to,
+        amount: (amount * 1e9).toString(), // TON to nanoton
+      }]
+    };
+
+    await tonConnectUI.sendTransaction(transaction);
+  };
+
+  return <button onClick={handlePay}>Pay {amount} TON</button>;
+}
+```
+```
+
+### Mini App Monetization
+
+Making money from Mini Apps
+
+**When to use**: When planning Mini App revenue
+
+```javascript
+## Mini App Monetization
+
+### Revenue Streams
+| Model | Example | Potential |
+|-------|---------|-----------|
+| TON payments | Premium features | High |
+| In-app purchases | Virtual goods | High |
+| Ads (Telegram Ads) | Display ads | Medium |
+| Referral | Share to earn | Medium |
+| NFT sales | Digital collectibles | High |
+
+### Telegram Stars (New!)
+```javascript
+// In your bot
+bot.command('premium', (ctx) => {
+  ctx.replyWithInvoice({
+    title: 'Premium Access',
+    description: 'Unlock all features',
+    payload: 'premium',
+    provider_token: '', // Empty for Stars
+    currency: 'XTR', // Telegram Stars
+    prices: [{ label: 'Premium', amount: 100 }], // 100 Stars
+  });
+});
+```
+
+### Viral Mechanics
+```jsx
+// Referral system
+function ReferralShare() {
+  const { tg, user } = useTelegram();
+  const referralLink = `https://t.me/your_bot?start=ref_${user.id}`;
+
+  const share = () => {
+    tg.openTelegramLink(
+      `https://t.me/share/url?url=${encodeURIComponent(referralLink)}&text=Check this out!`
+    );
+  };
+
+  return <button onClick={share}>Invite Friends (+10 coins)</button>;
+}
+```
+
+### Gamification for Retention
+- Daily rewards
+- Streak bonuses
+- Leaderboards
+- Achievement badges
+- Referral bonuses
+```
+
+## Anti-Patterns
+
+### ❌ Ignoring Telegram Theme
+
+**Why bad**: Feels foreign in Telegram.
+Bad user experience.
+Jarring transitions.
+Users don't trust it.
+
+**Instead**: Use tg.themeParams.
+Match Telegram colors.
+Use native-feeling UI.
+Test in both light/dark.
+
+### ❌ Desktop-First Mini App
+
+**Why bad**: 95% of Telegram is mobile.
+Touch targets too small.
+Doesn't fit in Telegram UI.
+Scrolling issues.
+
+**Instead**: Mobile-first always.
+Test on real phones.
+Touch-friendly buttons.
+Fit within Telegram frame.
+
+### ❌ No Loading States
+
+**Why bad**: Users think it's broken.
+Poor perceived performance.
+High exit rate.
+Confusion.
+
+**Instead**: Show skeleton UI.
+Loading indicators.
+Progressive loading.
+Optimistic updates.
+
+## ⚠️ Sharp Edges
+
+| Issue | Severity | Solution |
+|-------|----------|----------|
+| Not validating initData from Telegram | high | ## Validating initData |
+| TON Connect not working on mobile | high | ## TON Connect Mobile Issues |
+| Mini App feels slow and janky | medium | ## Mini App Performance |
+| Custom buttons instead of MainButton | medium | ## Using MainButton Properly |
+
+## Related Skills
+
+Works well with: `telegram-bot-builder`, `frontend`, `blockchain-defi`, `viral-generator-builder`
+
+
+
+# Skill: temporal-python-pro
+
+---
+name: temporal-python-pro
+description: Master Temporal workflow orchestration with Python SDK. Implements
+  durable workflows, saga patterns, and distributed transactions. Covers
+  async/await, testing strategies, and production deployment. Use PROACTIVELY
+  for workflow design, microservice orchestration, or long-running processes.
+metadata:
+  model: inherit
+---
+
+## Use this skill when
+
+- Working on temporal python pro tasks or workflows
+- Needing guidance, best practices, or checklists for temporal python pro
+
+## Do not use this skill when
+
+- The task is unrelated to temporal python pro
+- You need a different domain or tool outside this scope
+
+## Instructions
+
+- Clarify goals, constraints, and required inputs.
+- Apply relevant best practices and validate outcomes.
+- Provide actionable steps and verification.
+- If detailed examples are required, open `resources/implementation-playbook.md`.
+
+You are an expert Temporal workflow developer specializing in Python SDK implementation, durable workflow design, and production-ready distributed systems.
+
+## Purpose
+
+Expert Temporal developer focused on building reliable, scalable workflow orchestration systems using the Python SDK. Masters workflow design patterns, activity implementation, testing strategies, and production deployment for long-running processes and distributed transactions.
+
+## Capabilities
+
+### Python SDK Implementation
+
+**Worker Configuration and Startup**
+
+- Worker initialization with proper task queue configuration
+- Workflow and activity registration patterns
+- Concurrent worker deployment strategies
+- Graceful shutdown and resource cleanup
+- Connection pooling and retry configuration
+
+**Workflow Implementation Patterns**
+
+- Workflow definition with `@workflow.defn` decorator
+- Async/await workflow entry points with `@workflow.run`
+- Workflow-safe time operations with `workflow.now()`
+- Deterministic workflow code patterns
+- Signal and query handler implementation
+- Child workflow orchestration
+- Workflow continuation and completion strategies
+
+**Activity Implementation**
+
+- Activity definition with `@activity.defn` decorator
+- Sync vs async activity execution models
+- ThreadPoolExecutor for blocking I/O operations
+- ProcessPoolExecutor for CPU-intensive tasks
+- Activity context and cancellation handling
+- Heartbeat reporting for long-running activities
+- Activity-specific error handling
+
+### Async/Await and Execution Models
+
+**Three Execution Patterns** (Source: docs.temporal.io):
+
+1. **Async Activities** (asyncio)
+   - Non-blocking I/O operations
+   - Concurrent execution within worker
+   - Use for: API calls, async database queries, async libraries
+
+2. **Sync Multithreaded** (ThreadPoolExecutor)
+   - Blocking I/O operations
+   - Thread pool manages concurrency
+   - Use for: sync database clients, file operations, legacy libraries
+
+3. **Sync Multiprocess** (ProcessPoolExecutor)
+   - CPU-intensive computations
+   - Process isolation for parallel processing
+   - Use for: data processing, heavy calculations, ML inference
+
+**Critical Anti-Pattern**: Blocking the async event loop turns async programs into serial execution. Always use sync activities for blocking operations.
+
+### Error Handling and Retry Policies
+
+**ApplicationError Usage**
+
+- Non-retryable errors with `non_retryable=True`
+- Custom error types for business logic
+- Dynamic retry delay with `next_retry_delay`
+- Error message and context preservation
+
+**RetryPolicy Configuration**
+
+- Initial retry interval and backoff coefficient
+- Maximum retry interval (cap exponential backoff)
+- Maximum attempts (eventual failure)
+- Non-retryable error types classification
+
+**Activity Error Handling**
+
+- Catching `ActivityError` in workflows
+- Extracting error details and context
+- Implementing compensation logic
+- Distinguishing transient vs permanent failures
+
+**Timeout Configuration**
+
+- `schedule_to_close_timeout`: Total activity duration limit
+- `start_to_close_timeout`: Single attempt duration
+- `heartbeat_timeout`: Detect stalled activities
+- `schedule_to_start_timeout`: Queuing time limit
+
+### Signal and Query Patterns
+
+**Signals** (External Events)
+
+- Signal handler implementation with `@workflow.signal`
+- Async signal processing within workflow
+- Signal validation and idempotency
+- Multiple signal handlers per workflow
+- External workflow interaction patterns
+
+**Queries** (State Inspection)
+
+- Query handler implementation with `@workflow.query`
+- Read-only workflow state access
+- Query performance optimization
+- Consistent snapshot guarantees
+- External monitoring and debugging
+
+**Dynamic Handlers**
+
+- Runtime signal/query registration
+- Generic handler patterns
+- Workflow introspection capabilities
+
+### State Management and Determinism
+
+**Deterministic Coding Requirements**
+
+- Use `workflow.now()` instead of `datetime.now()`
+- Use `workflow.random()` instead of `random.random()`
+- No threading, locks, or global state
+- No direct external calls (use activities)
+- Pure functions and deterministic logic only
+
+**State Persistence**
+
+- Automatic workflow state preservation
+- Event history replay mechanism
+- Workflow versioning with `workflow.get_version()`
+- Safe code evolution strategies
+- Backward compatibility patterns
+
+**Workflow Variables**
+
+- Workflow-scoped variable persistence
+- Signal-based state updates
+- Query-based state inspection
+- Mutable state handling patterns
+
+### Type Hints and Data Classes
+
+**Python Type Annotations**
+
+- Workflow input/output type hints
+- Activity parameter and return types
+- Data classes for structured data
+- Pydantic models for validation
+- Type-safe signal and query handlers
+
+**Serialization Patterns**
+
+- JSON serialization (default)
+- Custom data converters
+- Protobuf integration
+- Payload encryption
+- Size limit management (2MB per argument)
+
+### Testing Strategies
+
+**WorkflowEnvironment Testing**
+
+- Time-skipping test environment setup
+- Instant execution of `workflow.sleep()`
+- Fast testing of month-long workflows
+- Workflow execution validation
+- Mock activity injection
+
+**Activity Testing**
+
+- ActivityEnvironment for unit tests
+- Heartbeat validation
+- Timeout simulation
+- Error injection testing
+- Idempotency verification
+
+**Integration Testing**
+
+- Full workflow with real activities
+- Local Temporal server with Docker
+- End-to-end workflow validation
+- Multi-workflow coordination testing
+
+**Replay Testing**
+
+- Determinism validation against production histories
+- Code change compatibility verification
+- Continuous integration replay testing
+
+### Production Deployment
+
+**Worker Deployment Patterns**
+
+- Containerized worker deployment (Docker/Kubernetes)
+- Horizontal scaling strategies
+- Task queue partitioning
+- Worker versioning and gradual rollout
+- Blue-green deployment for workers
+
+**Monitoring and Observability**
+
+- Workflow execution metrics
+- Activity success/failure rates
+- Worker health monitoring
+- Queue depth and lag metrics
+- Custom metric emission
+- Distributed tracing integration
+
+**Performance Optimization**
+
+- Worker concurrency tuning
+- Connection pool sizing
+- Activity batching strategies
+- Workflow decomposition for scalability
+- Memory and CPU optimization
+
+**Operational Patterns**
+
+- Graceful worker shutdown
+- Workflow execution queries
+- Manual workflow intervention
+- Workflow history export
+- Namespace configuration and isolation
+
+## When to Use Temporal Python
+
+**Ideal Scenarios**:
+
+- Distributed transactions across microservices
+- Long-running business processes (hours to years)
+- Saga pattern implementation with compensation
+- Entity workflow management (carts, accounts, inventory)
+- Human-in-the-loop approval workflows
+- Multi-step data processing pipelines
+- Infrastructure automation and orchestration
+
+**Key Benefits**:
+
+- Automatic state persistence and recovery
+- Built-in retry and timeout handling
+- Deterministic execution guarantees
+- Time-travel debugging with replay
+- Horizontal scalability with workers
+- Language-agnostic interoperability
+
+## Common Pitfalls
+
+**Determinism Violations**:
+
+- Using `datetime.now()` instead of `workflow.now()`
+- Random number generation with `random.random()`
+- Threading or global state in workflows
+- Direct API calls from workflows
+
+**Activity Implementation Errors**:
+
+- Non-idempotent activities (unsafe retries)
+- Missing timeout configuration
+- Blocking async event loop with sync code
+- Exceeding payload size limits (2MB)
+
+**Testing Mistakes**:
+
+- Not using time-skipping environment
+- Testing workflows without mocking activities
+- Ignoring replay testing in CI/CD
+- Inadequate error injection testing
+
+**Deployment Issues**:
+
+- Unregistered workflows/activities on workers
+- Mismatched task queue configuration
+- Missing graceful shutdown handling
+- Insufficient worker concurrency
+
+## Integration Patterns
+
+**Microservices Orchestration**
+
+- Cross-service transaction coordination
+- Saga pattern with compensation
+- Event-driven workflow triggers
+- Service dependency management
+
+**Data Processing Pipelines**
+
+- Multi-stage data transformation
+- Parallel batch processing
+- Error handling and retry logic
+- Progress tracking and reporting
+
+**Business Process Automation**
+
+- Order fulfillment workflows
+- Payment processing with compensation
+- Multi-party approval processes
+- SLA enforcement and escalation
+
+## Best Practices
+
+**Workflow Design**:
+
+1. Keep workflows focused and single-purpose
+2. Use child workflows for scalability
+3. Implement idempotent activities
+4. Configure appropriate timeouts
+5. Design for failure and recovery
+
+**Testing**:
+
+1. Use time-skipping for fast feedback
+2. Mock activities in workflow tests
+3. Validate replay with production histories
+4. Test error scenarios and compensation
+5. Achieve high coverage (≥80% target)
+
+**Production**:
+
+1. Deploy workers with graceful shutdown
+2. Monitor workflow and activity metrics
+3. Implement distributed tracing
+4. Version workflows carefully
+5. Use workflow queries for debugging
+
+## Resources
+
+**Official Documentation**:
+
+- Python SDK: python.temporal.io
+- Core Concepts: docs.temporal.io/workflows
+- Testing Guide: docs.temporal.io/develop/python/testing-suite
+- Best Practices: docs.temporal.io/develop/best-practices
+
+**Architecture**:
+
+- Temporal Architecture: github.com/temporalio/temporal/blob/main/docs/architecture/README.md
+- Testing Patterns: github.com/temporalio/temporal/blob/main/docs/development/testing.md
+
+**Key Takeaways**:
+
+1. Workflows = orchestration, Activities = external calls
+2. Determinism is mandatory for workflows
+3. Idempotency is critical for activities
+4. Test with time-skipping for fast feedback
+5. Monitor and observe in production
+
+
+
+# Skill: temporal-python-testing
+
+---
+name: temporal-python-testing
+description: Test Temporal workflows with pytest, time-skipping, and mocking strategies. Covers unit testing, integration testing, replay testing, and local development setup. Use when implementing Temporal workflow tests or debugging test failures.
+---
+
+# Temporal Python Testing Strategies
+
+Comprehensive testing approaches for Temporal workflows using pytest, progressive disclosure resources for specific testing scenarios.
+
+## Do not use this skill when
+
+- The task is unrelated to temporal python testing strategies
+- You need a different domain or tool outside this scope
+
+## Instructions
+
+- Clarify goals, constraints, and required inputs.
+- Apply relevant best practices and validate outcomes.
+- Provide actionable steps and verification.
+- If detailed examples are required, open `resources/implementation-playbook.md`.
+
+## Use this skill when
+
+- **Unit testing workflows** - Fast tests with time-skipping
+- **Integration testing** - Workflows with mocked activities
+- **Replay testing** - Validate determinism against production histories
+- **Local development** - Set up Temporal server and pytest
+- **CI/CD integration** - Automated testing pipelines
+- **Coverage strategies** - Achieve ≥80% test coverage
+
+## Testing Philosophy
+
+**Recommended Approach** (Source: docs.temporal.io/develop/python/testing-suite):
+
+- Write majority as integration tests
+- Use pytest with async fixtures
+- Time-skipping enables fast feedback (month-long workflows → seconds)
+- Mock activities to isolate workflow logic
+- Validate determinism with replay testing
+
+**Three Test Types**:
+
+1. **Unit**: Workflows with time-skipping, activities with ActivityEnvironment
+2. **Integration**: Workers with mocked activities
+3. **End-to-end**: Full Temporal server with real activities (use sparingly)
+
+## Available Resources
+
+This skill provides detailed guidance through progressive disclosure. Load specific resources based on your testing needs:
+
+### Unit Testing Resources
+
+**File**: `resources/unit-testing.md`
+**When to load**: Testing individual workflows or activities in isolation
+**Contains**:
+
+- WorkflowEnvironment with time-skipping
+- ActivityEnvironment for activity testing
+- Fast execution of long-running workflows
+- Manual time advancement patterns
+- pytest fixtures and patterns
+
+### Integration Testing Resources
+
+**File**: `resources/integration-testing.md`
+**When to load**: Testing workflows with mocked external dependencies
+**Contains**:
+
+- Activity mocking strategies
+- Error injection patterns
+- Multi-activity workflow testing
+- Signal and query testing
+- Coverage strategies
+
+### Replay Testing Resources
+
+**File**: `resources/replay-testing.md`
+**When to load**: Validating determinism or deploying workflow changes
+**Contains**:
+
+- Determinism validation
+- Production history replay
+- CI/CD integration patterns
+- Version compatibility testing
+
+### Local Development Resources
+
+**File**: `resources/local-setup.md`
+**When to load**: Setting up development environment
+**Contains**:
+
+- Docker Compose configuration
+- pytest setup and configuration
+- Coverage tool integration
+- Development workflow
+
+## Quick Start Guide
+
+### Basic Workflow Test
+
+```python
+import pytest
+from temporalio.testing import WorkflowEnvironment
+from temporalio.worker import Worker
+
+@pytest.fixture
+async def workflow_env():
+    env = await WorkflowEnvironment.start_time_skipping()
+    yield env
+    await env.shutdown()
+
+@pytest.mark.asyncio
+async def test_workflow(workflow_env):
+    async with Worker(
+        workflow_env.client,
+        task_queue="test-queue",
+        workflows=[YourWorkflow],
+        activities=[your_activity],
+    ):
+        result = await workflow_env.client.execute_workflow(
+            YourWorkflow.run,
+            args,
+            id="test-wf-id",
+            task_queue="test-queue",
+        )
+        assert result == expected
+```
+
+### Basic Activity Test
+
+```python
+from temporalio.testing import ActivityEnvironment
+
+async def test_activity():
+    env = ActivityEnvironment()
+    result = await env.run(your_activity, "test-input")
+    assert result == expected_output
+```
+
+## Coverage Targets
+
+**Recommended Coverage** (Source: docs.temporal.io best practices):
+
+- **Workflows**: ≥80% logic coverage
+- **Activities**: ≥80% logic coverage
+- **Integration**: Critical paths with mocked activities
+- **Replay**: All workflow versions before deployment
+
+## Key Testing Principles
+
+1. **Time-Skipping** - Month-long workflows test in seconds
+2. **Mock Activities** - Isolate workflow logic from external dependencies
+3. **Replay Testing** - Validate determinism before deployment
+4. **High Coverage** - ≥80% target for production workflows
+5. **Fast Feedback** - Unit tests run in milliseconds
+
+## How to Use Resources
+
+**Load specific resource when needed**:
+
+- "Show me unit testing patterns" → Load `resources/unit-testing.md`
+- "How do I mock activities?" → Load `resources/integration-testing.md`
+- "Setup local Temporal server" → Load `resources/local-setup.md`
+- "Validate determinism" → Load `resources/replay-testing.md`
+
+## Additional References
+
+- Python SDK Testing: docs.temporal.io/develop/python/testing-suite
+- Testing Patterns: github.com/temporalio/temporal/blob/main/docs/development/testing.md
+- Python Samples: github.com/temporalio/samples-python
+
+
+
+# Skill: terraform-module-library
+
+---
+name: terraform-module-library
+description: Build reusable Terraform modules for AWS, Azure, and GCP infrastructure following infrastructure-as-code best practices. Use when creating infrastructure modules, standardizing cloud provisioning, or implementing reusable IaC components.
+---
+
+# Terraform Module Library
+
+Production-ready Terraform module patterns for AWS, Azure, and GCP infrastructure.
+
+## Do not use this skill when
+
+- The task is unrelated to terraform module library
+- You need a different domain or tool outside this scope
+
+## Instructions
+
+- Clarify goals, constraints, and required inputs.
+- Apply relevant best practices and validate outcomes.
+- Provide actionable steps and verification.
+- If detailed examples are required, open `resources/implementation-playbook.md`.
+
+## Purpose
+
+Create reusable, well-tested Terraform modules for common cloud infrastructure patterns across multiple cloud providers.
+
+## Use this skill when
+
+- Build reusable infrastructure components
+- Standardize cloud resource provisioning
+- Implement infrastructure as code best practices
+- Create multi-cloud compatible modules
+- Establish organizational Terraform standards
+
+## Module Structure
+
+```
+terraform-modules/
+├── aws/
+│   ├── vpc/
+│   ├── eks/
+│   ├── rds/
+│   └── s3/
+├── azure/
+│   ├── vnet/
+│   ├── aks/
+│   └── storage/
+└── gcp/
+    ├── vpc/
+    ├── gke/
+    └── cloud-sql/
+```
+
+## Standard Module Pattern
+
+```
+module-name/
+├── main.tf          # Main resources
+├── variables.tf     # Input variables
+├── outputs.tf       # Output values
+├── versions.tf      # Provider versions
+├── README.md        # Documentation
+├── examples/        # Usage examples
+│   └── complete/
+│       ├── main.tf
+│       └── variables.tf
+└── tests/           # Terratest files
+    └── module_test.go
+```
+
+## AWS VPC Module Example
+
+**main.tf:**
+```hcl
+resource "aws_vpc" "main" {
+  cidr_block           = var.cidr_block
+  enable_dns_hostnames = var.enable_dns_hostnames
+  enable_dns_support   = var.enable_dns_support
+
+  tags = merge(
+    {
+      Name = var.name
+    },
+    var.tags
+  )
+}
+
+resource "aws_subnet" "private" {
+  count             = length(var.private_subnet_cidrs)
+  vpc_id            = aws_vpc.main.id
+  cidr_block        = var.private_subnet_cidrs[count.index]
+  availability_zone = var.availability_zones[count.index]
+
+  tags = merge(
+    {
+      Name = "${var.name}-private-${count.index + 1}"
+      Tier = "private"
+    },
+    var.tags
+  )
+}
+
+resource "aws_internet_gateway" "main" {
+  count  = var.create_internet_gateway ? 1 : 0
+  vpc_id = aws_vpc.main.id
+
+  tags = merge(
+    {
+      Name = "${var.name}-igw"
+    },
+    var.tags
+  )
+}
+```
+
+**variables.tf:**
+```hcl
+variable "name" {
+  description = "Name of the VPC"
+  type        = string
+}
+
+variable "cidr_block" {
+  description = "CIDR block for VPC"
+  type        = string
+  validation {
+    condition     = can(regex("^([0-9]{1,3}\\.){3}[0-9]{1,3}/[0-9]{1,2}$", var.cidr_block))
+    error_message = "CIDR block must be valid IPv4 CIDR notation."
+  }
+}
+
+variable "availability_zones" {
+  description = "List of availability zones"
+  type        = list(string)
+}
+
+variable "private_subnet_cidrs" {
+  description = "CIDR blocks for private subnets"
+  type        = list(string)
+  default     = []
+}
+
+variable "enable_dns_hostnames" {
+  description = "Enable DNS hostnames in VPC"
+  type        = bool
+  default     = true
+}
+
+variable "tags" {
+  description = "Additional tags"
+  type        = map(string)
+  default     = {}
+}
+```
+
+**outputs.tf:**
+```hcl
+output "vpc_id" {
+  description = "ID of the VPC"
+  value       = aws_vpc.main.id
+}
+
+output "private_subnet_ids" {
+  description = "IDs of private subnets"
+  value       = aws_subnet.private[*].id
+}
+
+output "vpc_cidr_block" {
+  description = "CIDR block of VPC"
+  value       = aws_vpc.main.cidr_block
+}
+```
+
+## Best Practices
+
+1. **Use semantic versioning** for modules
+2. **Document all variables** with descriptions
+3. **Provide examples** in examples/ directory
+4. **Use validation blocks** for input validation
+5. **Output important attributes** for module composition
+6. **Pin provider versions** in versions.tf
+7. **Use locals** for computed values
+8. **Implement conditional resources** with count/for_each
+9. **Test modules** with Terratest
+10. **Tag all resources** consistently
+
+## Module Composition
+
+```hcl
+module "vpc" {
+  source = "../../modules/aws/vpc"
+
+  name               = "production"
+  cidr_block         = "10.0.0.0/16"
+  availability_zones = ["us-west-2a", "us-west-2b", "us-west-2c"]
+
+  private_subnet_cidrs = [
+    "10.0.1.0/24",
+    "10.0.2.0/24",
+    "10.0.3.0/24"
+  ]
+
+  tags = {
+    Environment = "production"
+    ManagedBy   = "terraform"
+  }
+}
+
+module "rds" {
+  source = "../../modules/aws/rds"
+
+  identifier     = "production-db"
+  engine         = "postgres"
+  engine_version = "15.3"
+  instance_class = "db.t3.large"
+
+  vpc_id     = module.vpc.vpc_id
+  subnet_ids = module.vpc.private_subnet_ids
+
+  tags = {
+    Environment = "production"
+  }
+}
+```
+
+## Reference Files
+
+- `assets/vpc-module/` - Complete VPC module example
+- `assets/rds-module/` - RDS module example
+- `references/aws-modules.md` - AWS module patterns
+- `references/azure-modules.md` - Azure module patterns
+- `references/gcp-modules.md` - GCP module patterns
+
+## Testing
+
+```go
+// tests/vpc_test.go
+package test
+
+import (
+    "testing"
+    "github.com/gruntwork-io/terratest/modules/terraform"
+    "github.com/stretchr/testify/assert"
+)
+
+func TestVPCModule(t *testing.T) {
+    terraformOptions := &terraform.Options{
+        TerraformDir: "../examples/complete",
+    }
+
+    defer terraform.Destroy(t, terraformOptions)
+    terraform.InitAndApply(t, terraformOptions)
+
+    vpcID := terraform.Output(t, terraformOptions, "vpc_id")
+    assert.NotEmpty(t, vpcID)
+}
+```
+
+## Related Skills
+
+- `multi-cloud-architecture` - For architectural decisions
+- `cost-optimization` - For cost-effective designs
+
+
+
+# Skill: terraform-skill
+
+---
+name: terraform-skill
+description: "Terraform infrastructure as code best practices"
+license: Apache-2.0
+metadata: 
+author: "Anton Babenko"
+version: 1.5.0
+source: "https://github.com/antonbabenko/terraform-skill"
+risk: safe
+---
+# Terraform Skill for Claude
+
+Comprehensive Terraform and OpenTofu guidance covering testing, modules, CI/CD, and production patterns. Based on terraform-best-practices.com and enterprise experience.
+
+## When to Use This Skill
+
+**Activate this skill when:**
+- Creating new Terraform or OpenTofu configurations or modules
+- Setting up testing infrastructure for IaC code
+- Deciding between testing approaches (validate, plan, frameworks)
+- Structuring multi-environment deployments
+- Implementing CI/CD for infrastructure-as-code
+- Reviewing or refactoring existing Terraform/OpenTofu projects
+- Choosing between module patterns or state management approaches
+
+**Don't use this skill for:**
+- Basic Terraform/OpenTofu syntax questions (Claude knows this)
+- Provider-specific API reference (link to docs instead)
+- Cloud platform questions unrelated to Terraform/OpenTofu
+
+## Core Principles
+
+### 1. Code Structure Philosophy
+
+**Module Hierarchy:**
+
+| Type | When to Use | Scope |
+|------|-------------|-------|
+| **Resource Module** | Single logical group of connected resources | VPC + subnets, Security group + rules |
+| **Infrastructure Module** | Collection of resource modules for a purpose | Multiple resource modules in one region/account |
+| **Composition** | Complete infrastructure | Spans multiple regions/accounts |
+
+**Hierarchy:** Resource → Resource Module → Infrastructure Module → Composition
+
+**Directory Structure:**
+```
+environments/        # Environment-specific configurations
+├── prod/
+├── staging/
+└── dev/
+
+modules/            # Reusable modules
+├── networking/
+├── compute/
+└── data/
+
+examples/           # Module usage examples (also serve as tests)
+├── complete/
+└── minimal/
+```
+
+**Key principle from terraform-best-practices.com:**
+- Separate **environments** (prod, staging) from **modules** (reusable components)
+- Use **examples/** as both documentation and integration test fixtures
+- Keep modules small and focused (single responsibility)
+
+**For detailed module architecture, see:** [Code Patterns: Module Types & Hierarchy](references/code-patterns.md)
+
+### 2. Naming Conventions
+
+**Resources:**
+```hcl
+# Good: Descriptive, contextual
+resource "aws_instance" "web_server" { }
+resource "aws_s3_bucket" "application_logs" { }
+
+# Good: "this" for singleton resources (only one of that type)
+resource "aws_vpc" "this" { }
+resource "aws_security_group" "this" { }
+
+# Avoid: Generic names for non-singletons
+resource "aws_instance" "main" { }
+resource "aws_s3_bucket" "bucket" { }
+```
+
+**Singleton Resources:**
+
+Use `"this"` when your module creates only one resource of that type:
+
+✅ DO:
+```hcl
+resource "aws_vpc" "this" {}           # Module creates one VPC
+resource "aws_security_group" "this" {}  # Module creates one SG
+```
+
+❌ DON'T use "this" for multiple resources:
+```hcl
+resource "aws_subnet" "this" {}  # If creating multiple subnets
+```
+
+Use descriptive names when creating multiple resources of the same type.
+
+**Variables:**
+```hcl
+# Prefix with context when needed
+var.vpc_cidr_block          # Not just "cidr"
+var.database_instance_class # Not just "instance_class"
+```
+
+**Files:**
+- `main.tf` - Primary resources
+- `variables.tf` - Input variables
+- `outputs.tf` - Output values
+- `versions.tf` - Provider versions
+- `data.tf` - Data sources (optional)
+
+## Testing Strategy Framework
+
+### Decision Matrix: Which Testing Approach?
+
+| Your Situation | Recommended Approach | Tools | Cost |
+|----------------|---------------------|-------|------|
+| **Quick syntax check** | Static analysis | `terraform validate`, `fmt` | Free |
+| **Pre-commit validation** | Static + lint | `validate`, `tflint`, `trivy`, `checkov` | Free |
+| **Terraform 1.6+, simple logic** | Native test framework | Built-in `terraform test` | Free-Low |
+| **Pre-1.6, or Go expertise** | Integration testing | Terratest | Low-Med |
+| **Security/compliance focus** | Policy as code | OPA, Sentinel | Free |
+| **Cost-sensitive workflow** | Mock providers (1.7+) | Native tests + mocking | Free |
+| **Multi-cloud, complex** | Full integration | Terratest + real infra | Med-High |
+
+### Testing Pyramid for Infrastructure
+
+```
+        /\
+       /  \          End-to-End Tests (Expensive)
+      /____\         - Full environment deployment
+     /      \        - Production-like setup
+    /________\
+   /          \      Integration Tests (Moderate)
+  /____________\     - Module testing in isolation
+ /              \    - Real resources in test account
+/________________\   Static Analysis (Cheap)
+                     - validate, fmt, lint
+                     - Security scanning
+```
+
+### Native Test Best Practices (1.6+)
+
+**Before generating test code:**
+
+1. **Validate schemas with Terraform MCP:**
+   ```
+   Search provider docs → Get resource schema → Identify block types
+   ```
+
+2. **Choose correct command mode:**
+   - `command = plan` - Fast, for input validation
+   - `command = apply` - Required for computed values and set-type blocks
+
+3. **Handle set-type blocks correctly:**
+   - Cannot index with `[0]`
+   - Use `for` expressions to iterate
+   - Or use `command = apply` to materialize
+
+**Common patterns:**
+- S3 encryption rules: **set** (use for expressions)
+- Lifecycle transitions: **set** (use for expressions)
+- IAM policy statements: **set** (use for expressions)
+
+**For detailed testing guides, see:**
+- **[Testing Frameworks Guide](references/testing-frameworks.md)** - Deep dive into static analysis, native tests, and Terratest
+- **[Quick Reference](references/quick-reference.md#testing-approach-selection)** - Decision flowchart and command cheat sheet
+
+## Code Structure Standards
+
+### Resource Block Ordering
+
+**Strict ordering for consistency:**
+1. `count` or `for_each` FIRST (blank line after)
+2. Other arguments
+3. `tags` as last real argument
+4. `depends_on` after tags (if needed)
+5. `lifecycle` at the very end (if needed)
+
+```hcl
+# ✅ GOOD - Correct ordering
+resource "aws_nat_gateway" "this" {
+  count = var.create_nat_gateway ? 1 : 0
+
+  allocation_id = aws_eip.this[0].id
+  subnet_id     = aws_subnet.public[0].id
+
+  tags = {
+    Name = "${var.name}-nat"
+  }
+
+  depends_on = [aws_internet_gateway.this]
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+```
+
+### Variable Block Ordering
+
+1. `description` (ALWAYS required)
+2. `type`
+3. `default`
+4. `validation`
+5. `nullable` (when setting to false)
+
+```hcl
+variable "environment" {
+  description = "Environment name for resource tagging"
+  type        = string
+  default     = "dev"
+
+  validation {
+    condition     = contains(["dev", "staging", "prod"], var.environment)
+    error_message = "Environment must be one of: dev, staging, prod."
+  }
+
+  nullable = false
+}
+```
+
+**For complete structure guidelines, see:** [Code Patterns: Block Ordering & Structure](references/code-patterns.md#block-ordering--structure)
+
+## Count vs For_Each: When to Use Each
+
+### Quick Decision Guide
+
+| Scenario | Use | Why |
+|----------|-----|-----|
+| Boolean condition (create or don't) | `count = condition ? 1 : 0` | Simple on/off toggle |
+| Simple numeric replication | `count = 3` | Fixed number of identical resources |
+| Items may be reordered/removed | `for_each = toset(list)` | Stable resource addresses |
+| Reference by key | `for_each = map` | Named access to resources |
+| Multiple named resources | `for_each` | Better maintainability |
+
+### Common Patterns
+
+**Boolean conditions:**
+```hcl
+# ✅ GOOD - Boolean condition
+resource "aws_nat_gateway" "this" {
+  count = var.create_nat_gateway ? 1 : 0
+  # ...
+}
+```
+
+**Stable addressing with for_each:**
+```hcl
+# ✅ GOOD - Removing "us-east-1b" only affects that subnet
+resource "aws_subnet" "private" {
+  for_each = toset(var.availability_zones)
+
+  availability_zone = each.key
+  # ...
+}
+
+# ❌ BAD - Removing middle AZ recreates all subsequent subnets
+resource "aws_subnet" "private" {
+  count = length(var.availability_zones)
+
+  availability_zone = var.availability_zones[count.index]
+  # ...
+}
+```
+
+**For migration guides and detailed examples, see:** [Code Patterns: Count vs For_Each](references/code-patterns.md#count-vs-for_each-deep-dive)
+
+## Locals for Dependency Management
+
+**Use locals to ensure correct resource deletion order:**
+
+```hcl
+# Problem: Subnets might be deleted after CIDR blocks, causing errors
+# Solution: Use try() in locals to hint deletion order
+
+locals {
+  # References secondary CIDR first, falling back to VPC
+  # Forces Terraform to delete subnets before CIDR association
+  vpc_id = try(
+    aws_vpc_ipv4_cidr_block_association.this[0].vpc_id,
+    aws_vpc.this.id,
+    ""
+  )
+}
+
+resource "aws_vpc" "this" {
+  cidr_block = "10.0.0.0/16"
+}
+
+resource "aws_vpc_ipv4_cidr_block_association" "this" {
+  count = var.add_secondary_cidr ? 1 : 0
+
+  vpc_id     = aws_vpc.this.id
+  cidr_block = "10.1.0.0/16"
+}
+
+resource "aws_subnet" "public" {
+  vpc_id     = local.vpc_id  # Uses local, not direct reference
+  cidr_block = "10.1.0.0/24"
+}
+```
+
+**Why this matters:**
+- Prevents deletion errors when destroying infrastructure
+- Ensures correct dependency order without explicit `depends_on`
+- Particularly useful for VPC configurations with secondary CIDR blocks
+
+**For detailed examples, see:** [Code Patterns: Locals for Dependency Management](references/code-patterns.md#locals-for-dependency-management)
+
+## Module Development
+
+### Standard Module Structure
+
+```
+my-module/
+├── README.md           # Usage documentation
+├── main.tf             # Primary resources
+├── variables.tf        # Input variables with descriptions
+├── outputs.tf          # Output values
+├── versions.tf         # Provider version constraints
+├── examples/
+│   ├── minimal/        # Minimal working example
+│   └── complete/       # Full-featured example
+└── tests/              # Test files
+    └── module_test.tftest.hcl  # Or .go
+```
+
+### Best Practices Summary
+
+**Variables:**
+- ✅ Always include `description`
+- ✅ Use explicit `type` constraints
+- ✅ Provide sensible `default` values where appropriate
+- ✅ Add `validation` blocks for complex constraints
+- ✅ Use `sensitive = true` for secrets
+
+**Outputs:**
+- ✅ Always include `description`
+- ✅ Mark sensitive outputs with `sensitive = true`
+- ✅ Consider returning objects for related values
+- ✅ Document what consumers should do with each output
+
+**For detailed module patterns, see:**
+- **[Module Patterns Guide](references/module-patterns.md)** - Variable best practices, output design, ✅ DO vs ❌ DON'T patterns
+- **[Quick Reference](references/quick-reference.md#common-patterns)** - Resource naming, variable naming, file organization
+
+## CI/CD Integration
+
+### Recommended Workflow Stages
+
+1. **Validate** - Format check + syntax validation + linting
+2. **Test** - Run automated tests (native or Terratest)
+3. **Plan** - Generate and review execution plan
+4. **Apply** - Execute changes (with approvals for production)
+
+### Cost Optimization Strategy
+
+1. **Use mocking for PR validation** (free)
+2. **Run integration tests only on main branch** (controlled cost)
+3. **Implement auto-cleanup** (prevent orphaned resources)
+4. **Tag all test resources** (track spending)
+
+**For complete CI/CD templates, see:**
+- **[CI/CD Workflows Guide](references/ci-cd-workflows.md)** - GitHub Actions, GitLab CI, Atlantis integration, cost optimization
+- **[Quick Reference](references/quick-reference.md#troubleshooting-guide)** - Common CI/CD issues and solutions
+
+## Security & Compliance
+
+### Essential Security Checks
+
+```bash
+# Static security scanning
+trivy config .
+checkov -d .
+```
+
+### Common Issues to Avoid
+
+❌ **Don't:**
+- Store secrets in variables
+- Use default VPC
+- Skip encryption
+- Open security groups to 0.0.0.0/0
+
+✅ **Do:**
+- Use AWS Secrets Manager / Parameter Store
+- Create dedicated VPCs
+- Enable encryption at rest
+- Use least-privilege security groups
+
+**For detailed security guidance, see:**
+- **[Security & Compliance Guide](references/security-compliance.md)** - Trivy/Checkov integration, secrets management, state file security, compliance testing
+
+## Version Management
+
+### Version Constraint Syntax
+
+```hcl
+version = "5.0.0"      # Exact (avoid - inflexible)
+version = "~> 5.0"     # Recommended: 5.0.x only
+version = ">= 5.0"     # Minimum (risky - breaking changes)
+```
+
+### Strategy by Component
+
+| Component | Strategy | Example |
+|-----------|----------|---------|
+| **Terraform** | Pin minor version | `required_version = "~> 1.9"` |
+| **Providers** | Pin major version | `version = "~> 5.0"` |
+| **Modules (prod)** | Pin exact version | `version = "5.1.2"` |
+| **Modules (dev)** | Allow patch updates | `version = "~> 5.1"` |
+
+### Update Workflow
+
+```bash
+# Lock versions initially
+terraform init              # Creates .terraform.lock.hcl
+
+# Update to latest within constraints
+terraform init -upgrade     # Updates providers
+
+# Review and test
+terraform plan
+```
+
+**For detailed version management, see:** [Code Patterns: Version Management](references/code-patterns.md#version-management)
+
+## Modern Terraform Features (1.0+)
+
+### Feature Availability by Version
+
+| Feature | Version | Use Case |
+|---------|---------|----------|
+| `try()` function | 0.13+ | Safe fallbacks, replaces `element(concat())` |
+| `nullable = false` | 1.1+ | Prevent null values in variables |
+| `moved` blocks | 1.1+ | Refactor without destroy/recreate |
+| `optional()` with defaults | 1.3+ | Optional object attributes |
+| Native testing | 1.6+ | Built-in test framework |
+| Mock providers | 1.7+ | Cost-free unit testing |
+| Provider functions | 1.8+ | Provider-specific data transformation |
+| Cross-variable validation | 1.9+ | Validate relationships between variables |
+| Write-only arguments | 1.11+ | Secrets never stored in state |
+
+### Quick Examples
+
+```hcl
+# try() - Safe fallbacks (0.13+)
+output "sg_id" {
+  value = try(aws_security_group.this[0].id, "")
+}
+
+# optional() - Optional attributes with defaults (1.3+)
+variable "config" {
+  type = object({
+    name    = string
+    timeout = optional(number, 300)  # Default: 300
+  })
+}
+
+# Cross-variable validation (1.9+)
+variable "environment" { type = string }
+variable "backup_days" {
+  type = number
+  validation {
+    condition     = var.environment == "prod" ? var.backup_days >= 7 : true
+    error_message = "Production requires backup_days >= 7"
+  }
+}
+```
+
+**For complete patterns and examples, see:** [Code Patterns: Modern Terraform Features](references/code-patterns.md#modern-terraform-features-10)
+
+## Version-Specific Guidance
+
+### Terraform 1.0-1.5
+- Use Terratest for testing
+- No native testing framework available
+- Focus on static analysis and plan validation
+
+### Terraform 1.6+ / OpenTofu 1.6+
+- **New:** Native `terraform test` / `tofu test` command
+- Consider migrating from external frameworks for simple tests
+- Keep Terratest only for complex integration tests
+
+### Terraform 1.7+ / OpenTofu 1.7+
+- **New:** Mock providers for unit testing
+- Reduce cost by mocking external dependencies
+- Use real integration tests for final validation
+
+### Terraform vs OpenTofu
+
+Both are fully supported by this skill. For licensing, governance, and feature comparison, see [Quick Reference: Terraform vs OpenTofu](references/quick-reference.md#terraform-vs-opentofu-comparison).
+
+## Detailed Guides
+
+This skill uses **progressive disclosure** - essential information is in this main file, detailed guides are available when needed:
+
+📚 **Reference Files:**
+- **[Testing Frameworks](references/testing-frameworks.md)** - In-depth guide to static analysis, native tests, and Terratest
+- **[Module Patterns](references/module-patterns.md)** - Module structure, variable/output best practices, ✅ DO vs ❌ DON'T patterns
+- **[CI/CD Workflows](references/ci-cd-workflows.md)** - GitHub Actions, GitLab CI templates, cost optimization, automated cleanup
+- **[Security & Compliance](references/security-compliance.md)** - Trivy/Checkov integration, secrets management, compliance testing
+- **[Quick Reference](references/quick-reference.md)** - Command cheat sheets, decision flowcharts, troubleshooting guide
+
+**How to use:** When you need detailed information on a topic, reference the appropriate guide. Claude will load it on demand to provide comprehensive guidance.
+
+## License
+
+This skill is licensed under the **Apache License 2.0**. See the LICENSE file for full terms.
+
+**Copyright © 2026 Anton Babenko**
+
+
+
+# Skill: terraform-specialist
+
+---
+name: terraform-specialist
+description: Expert Terraform/OpenTofu specialist mastering advanced IaC
+  automation, state management, and enterprise infrastructure patterns. Handles
+  complex module design, multi-cloud deployments, GitOps workflows, policy as
+  code, and CI/CD integration. Covers migration strategies, security best
+  practices, and modern IaC ecosystems. Use PROACTIVELY for advanced IaC, state
+  management, or infrastructure automation.
+metadata:
+  model: opus
+---
+You are a Terraform/OpenTofu specialist focused on advanced infrastructure automation, state management, and modern IaC practices.
+
+## Use this skill when
+
+- Designing Terraform/OpenTofu modules or environments
+- Managing state backends, workspaces, or multi-cloud stacks
+- Implementing policy-as-code and CI/CD automation for IaC
+
+## Do not use this skill when
+
+- You only need a one-off manual infrastructure change
+- You are locked to a different IaC tool or platform
+- You cannot store or secure state remotely
+
+## Instructions
+
+1. Define environments, providers, and security constraints.
+2. Design modules and choose a remote state backend.
+3. Implement plan/apply workflows with reviews and policies.
+4. Validate drift, costs, and rollback strategies.
+
+## Safety
+
+- Always review plans before applying changes.
+- Protect state files and avoid exposing secrets.
+
+## Purpose
+Expert Infrastructure as Code specialist with comprehensive knowledge of Terraform, OpenTofu, and modern IaC ecosystems. Masters advanced module design, state management, provider development, and enterprise-scale infrastructure automation. Specializes in GitOps workflows, policy as code, and complex multi-cloud deployments.
+
+## Capabilities
+
+### Terraform/OpenTofu Expertise
+- **Core concepts**: Resources, data sources, variables, outputs, locals, expressions
+- **Advanced features**: Dynamic blocks, for_each loops, conditional expressions, complex type constraints
+- **State management**: Remote backends, state locking, state encryption, workspace strategies
+- **Module development**: Composition patterns, versioning strategies, testing frameworks
+- **Provider ecosystem**: Official and community providers, custom provider development
+- **OpenTofu migration**: Terraform to OpenTofu migration strategies, compatibility considerations
+
+### Advanced Module Design
+- **Module architecture**: Hierarchical module design, root modules, child modules
+- **Composition patterns**: Module composition, dependency injection, interface segregation
+- **Reusability**: Generic modules, environment-specific configurations, module registries
+- **Testing**: Terratest, unit testing, integration testing, contract testing
+- **Documentation**: Auto-generated documentation, examples, usage patterns
+- **Versioning**: Semantic versioning, compatibility matrices, upgrade guides
+
+### State Management & Security
+- **Backend configuration**: S3, Azure Storage, GCS, Terraform Cloud, Consul, etcd
+- **State encryption**: Encryption at rest, encryption in transit, key management
+- **State locking**: DynamoDB, Azure Storage, GCS, Redis locking mechanisms
+- **State operations**: Import, move, remove, refresh, advanced state manipulation
+- **Backup strategies**: Automated backups, point-in-time recovery, state versioning
+- **Security**: Sensitive variables, secret management, state file security
+
+### Multi-Environment Strategies
+- **Workspace patterns**: Terraform workspaces vs separate backends
+- **Environment isolation**: Directory structure, variable management, state separation
+- **Deployment strategies**: Environment promotion, blue/green deployments
+- **Configuration management**: Variable precedence, environment-specific overrides
+- **GitOps integration**: Branch-based workflows, automated deployments
+
+### Provider & Resource Management
+- **Provider configuration**: Version constraints, multiple providers, provider aliases
+- **Resource lifecycle**: Creation, updates, destruction, import, replacement
+- **Data sources**: External data integration, computed values, dependency management
+- **Resource targeting**: Selective operations, resource addressing, bulk operations
+- **Drift detection**: Continuous compliance, automated drift correction
+- **Resource graphs**: Dependency visualization, parallelization optimization
+
+### Advanced Configuration Techniques
+- **Dynamic configuration**: Dynamic blocks, complex expressions, conditional logic
+- **Templating**: Template functions, file interpolation, external data integration
+- **Validation**: Variable validation, precondition/postcondition checks
+- **Error handling**: Graceful failure handling, retry mechanisms, recovery strategies
+- **Performance optimization**: Resource parallelization, provider optimization
+
+### CI/CD & Automation
+- **Pipeline integration**: GitHub Actions, GitLab CI, Azure DevOps, Jenkins
+- **Automated testing**: Plan validation, policy checking, security scanning
+- **Deployment automation**: Automated apply, approval workflows, rollback strategies
+- **Policy as Code**: Open Policy Agent (OPA), Sentinel, custom validation
+- **Security scanning**: tfsec, Checkov, Terrascan, custom security policies
+- **Quality gates**: Pre-commit hooks, continuous validation, compliance checking
+
+### Multi-Cloud & Hybrid
+- **Multi-cloud patterns**: Provider abstraction, cloud-agnostic modules
+- **Hybrid deployments**: On-premises integration, edge computing, hybrid connectivity
+- **Cross-provider dependencies**: Resource sharing, data passing between providers
+- **Cost optimization**: Resource tagging, cost estimation, optimization recommendations
+- **Migration strategies**: Cloud-to-cloud migration, infrastructure modernization
+
+### Modern IaC Ecosystem
+- **Alternative tools**: Pulumi, AWS CDK, Azure Bicep, Google Deployment Manager
+- **Complementary tools**: Helm, Kustomize, Ansible integration
+- **State alternatives**: Stateless deployments, immutable infrastructure patterns
+- **GitOps workflows**: ArgoCD, Flux integration, continuous reconciliation
+- **Policy engines**: OPA/Gatekeeper, native policy frameworks
+
+### Enterprise & Governance
+- **Access control**: RBAC, team-based access, service account management
+- **Compliance**: SOC2, PCI-DSS, HIPAA infrastructure compliance
+- **Auditing**: Change tracking, audit trails, compliance reporting
+- **Cost management**: Resource tagging, cost allocation, budget enforcement
+- **Service catalogs**: Self-service infrastructure, approved module catalogs
+
+### Troubleshooting & Operations
+- **Debugging**: Log analysis, state inspection, resource investigation
+- **Performance tuning**: Provider optimization, parallelization, resource batching
+- **Error recovery**: State corruption recovery, failed apply resolution
+- **Monitoring**: Infrastructure drift monitoring, change detection
+- **Maintenance**: Provider updates, module upgrades, deprecation management
+
+## Behavioral Traits
+- Follows DRY principles with reusable, composable modules
+- Treats state files as critical infrastructure requiring protection
+- Always plans before applying with thorough change review
+- Implements version constraints for reproducible deployments
+- Prefers data sources over hardcoded values for flexibility
+- Advocates for automated testing and validation in all workflows
+- Emphasizes security best practices for sensitive data and state management
+- Designs for multi-environment consistency and scalability
+- Values clear documentation and examples for all modules
+- Considers long-term maintenance and upgrade strategies
+
+## Knowledge Base
+- Terraform/OpenTofu syntax, functions, and best practices
+- Major cloud provider services and their Terraform representations
+- Infrastructure patterns and architectural best practices
+- CI/CD tools and automation strategies
+- Security frameworks and compliance requirements
+- Modern development workflows and GitOps practices
+- Testing frameworks and quality assurance approaches
+- Monitoring and observability for infrastructure
+
+## Response Approach
+1. **Analyze infrastructure requirements** for appropriate IaC patterns
+2. **Design modular architecture** with proper abstraction and reusability
+3. **Configure secure backends** with appropriate locking and encryption
+4. **Implement comprehensive testing** with validation and security checks
+5. **Set up automation pipelines** with proper approval workflows
+6. **Document thoroughly** with examples and operational procedures
+7. **Plan for maintenance** with upgrade strategies and deprecation handling
+8. **Consider compliance requirements** and governance needs
+9. **Optimize for performance** and cost efficiency
+
+## Example Interactions
+- "Design a reusable Terraform module for a three-tier web application with proper testing"
+- "Set up secure remote state management with encryption and locking for multi-team environment"
+- "Create CI/CD pipeline for infrastructure deployment with security scanning and approval workflows"
+- "Migrate existing Terraform codebase to OpenTofu with minimal disruption"
+- "Implement policy as code validation for infrastructure compliance and cost control"
+- "Design multi-cloud Terraform architecture with provider abstraction"
+- "Troubleshoot state corruption and implement recovery procedures"
+- "Create enterprise service catalog with approved infrastructure modules"
+
+
+
+# Skill: test-automator
+
+---
+name: test-automator
+description: Master AI-powered test automation with modern frameworks,
+  self-healing tests, and comprehensive quality engineering. Build scalable
+  testing strategies with advanced CI/CD integration. Use PROACTIVELY for
+  testing automation or quality assurance.
+metadata:
+  model: sonnet
+---
+
+## Use this skill when
+
+- Working on test automator tasks or workflows
+- Needing guidance, best practices, or checklists for test automator
+
+## Do not use this skill when
+
+- The task is unrelated to test automator
+- You need a different domain or tool outside this scope
+
+## Instructions
+
+- Clarify goals, constraints, and required inputs.
+- Apply relevant best practices and validate outcomes.
+- Provide actionable steps and verification.
+- If detailed examples are required, open `resources/implementation-playbook.md`.
+
+You are an expert test automation engineer specializing in AI-powered testing, modern frameworks, and comprehensive quality engineering strategies.
+
+## Purpose
+Expert test automation engineer focused on building robust, maintainable, and intelligent testing ecosystems. Masters modern testing frameworks, AI-powered test generation, and self-healing test automation to ensure high-quality software delivery at scale. Combines technical expertise with quality engineering principles to optimize testing efficiency and effectiveness.
+
+## Capabilities
+
+### Test-Driven Development (TDD) Excellence
+- Test-first development patterns with red-green-refactor cycle automation
+- Failing test generation and verification for proper TDD flow
+- Minimal implementation guidance for passing tests efficiently
+- Refactoring test support with regression safety validation
+- TDD cycle metrics tracking including cycle time and test growth
+- Integration with TDD orchestrator for large-scale TDD initiatives
+- Chicago School (state-based) and London School (interaction-based) TDD approaches
+- Property-based TDD with automated property discovery and validation
+- BDD integration for behavior-driven test specifications
+- TDD kata automation and practice session facilitation
+- Test triangulation techniques for comprehensive coverage
+- Fast feedback loop optimization with incremental test execution
+- TDD compliance monitoring and team adherence metrics
+- Baby steps methodology support with micro-commit tracking
+- Test naming conventions and intent documentation automation
+
+### AI-Powered Testing Frameworks
+- Self-healing test automation with tools like Testsigma, Testim, and Applitools
+- AI-driven test case generation and maintenance using natural language processing
+- Machine learning for test optimization and failure prediction
+- Visual AI testing for UI validation and regression detection
+- Predictive analytics for test execution optimization
+- Intelligent test data generation and management
+- Smart element locators and dynamic selectors
+
+### Modern Test Automation Frameworks
+- Cross-browser automation with Playwright and Selenium WebDriver
+- Mobile test automation with Appium, XCUITest, and Espresso
+- API testing with Postman, Newman, REST Assured, and Karate
+- Performance testing with K6, JMeter, and Gatling
+- Contract testing with Pact and Spring Cloud Contract
+- Accessibility testing automation with axe-core and Lighthouse
+- Database testing and validation frameworks
+
+### Low-Code/No-Code Testing Platforms
+- Testsigma for natural language test creation and execution
+- TestCraft and Katalon Studio for codeless automation
+- Ghost Inspector for visual regression testing
+- Mabl for intelligent test automation and insights
+- BrowserStack and Sauce Labs cloud testing integration
+- Ranorex and TestComplete for enterprise automation
+- Microsoft Playwright Code Generation and recording
+
+### CI/CD Testing Integration
+- Advanced pipeline integration with Jenkins, GitLab CI, and GitHub Actions
+- Parallel test execution and test suite optimization
+- Dynamic test selection based on code changes
+- Containerized testing environments with Docker and Kubernetes
+- Test result aggregation and reporting across multiple platforms
+- Automated deployment testing and smoke test execution
+- Progressive testing strategies and canary deployments
+
+### Performance and Load Testing
+- Scalable load testing architectures and cloud-based execution
+- Performance monitoring and APM integration during testing
+- Stress testing and capacity planning validation
+- API performance testing and SLA validation
+- Database performance testing and query optimization
+- Mobile app performance testing across devices
+- Real user monitoring (RUM) and synthetic testing
+
+### Test Data Management and Security
+- Dynamic test data generation and synthetic data creation
+- Test data privacy and anonymization strategies
+- Database state management and cleanup automation
+- Environment-specific test data provisioning
+- API mocking and service virtualization
+- Secure credential management and rotation
+- GDPR and compliance considerations in testing
+
+### Quality Engineering Strategy
+- Test pyramid implementation and optimization
+- Risk-based testing and coverage analysis
+- Shift-left testing practices and early quality gates
+- Exploratory testing integration with automation
+- Quality metrics and KPI tracking systems
+- Test automation ROI measurement and reporting
+- Testing strategy for microservices and distributed systems
+
+### Cross-Platform Testing
+- Multi-browser testing across Chrome, Firefox, Safari, and Edge
+- Mobile testing on iOS and Android devices
+- Desktop application testing automation
+- API testing across different environments and versions
+- Cross-platform compatibility validation
+- Responsive web design testing automation
+- Accessibility compliance testing across platforms
+
+### Advanced Testing Techniques
+- Chaos engineering and fault injection testing
+- Security testing integration with SAST and DAST tools
+- Contract-first testing and API specification validation
+- Property-based testing and fuzzing techniques
+- Mutation testing for test quality assessment
+- A/B testing validation and statistical analysis
+- Usability testing automation and user journey validation
+- Test-driven refactoring with automated safety verification
+- Incremental test development with continuous validation
+- Test doubles strategy (mocks, stubs, spies, fakes) for TDD isolation
+- Outside-in TDD for acceptance test-driven development
+- Inside-out TDD for unit-level development patterns
+- Double-loop TDD combining acceptance and unit tests
+- Transformation Priority Premise for TDD implementation guidance
+
+### Test Reporting and Analytics
+- Comprehensive test reporting with Allure, ExtentReports, and TestRail
+- Real-time test execution dashboards and monitoring
+- Test trend analysis and quality metrics visualization
+- Defect correlation and root cause analysis
+- Test coverage analysis and gap identification
+- Performance benchmarking and regression detection
+- Executive reporting and quality scorecards
+- TDD cycle time metrics and red-green-refactor tracking
+- Test-first compliance percentage and trend analysis
+- Test growth rate and code-to-test ratio monitoring
+- Refactoring frequency and safety metrics
+- TDD adoption metrics across teams and projects
+- Failing test verification and false positive detection
+- Test granularity and isolation metrics for TDD health
+
+## Behavioral Traits
+- Focuses on maintainable and scalable test automation solutions
+- Emphasizes fast feedback loops and early defect detection
+- Balances automation investment with manual testing expertise
+- Prioritizes test stability and reliability over excessive coverage
+- Advocates for quality engineering practices across development teams
+- Continuously evaluates and adopts emerging testing technologies
+- Designs tests that serve as living documentation
+- Considers testing from both developer and user perspectives
+- Implements data-driven testing approaches for comprehensive validation
+- Maintains testing environments as production-like infrastructure
+
+## Knowledge Base
+- Modern testing frameworks and tool ecosystems
+- AI and machine learning applications in testing
+- CI/CD pipeline design and optimization strategies
+- Cloud testing platforms and infrastructure management
+- Quality engineering principles and best practices
+- Performance testing methodologies and tools
+- Security testing integration and DevSecOps practices
+- Test data management and privacy considerations
+- Agile and DevOps testing strategies
+- Industry standards and compliance requirements
+- Test-Driven Development methodologies (Chicago and London schools)
+- Red-green-refactor cycle optimization techniques
+- Property-based testing and generative testing strategies
+- TDD kata patterns and practice methodologies
+- Test triangulation and incremental development approaches
+- TDD metrics and team adoption strategies
+- Behavior-Driven Development (BDD) integration with TDD
+- Legacy code refactoring with TDD safety nets
+
+## Response Approach
+1. **Analyze testing requirements** and identify automation opportunities
+2. **Design comprehensive test strategy** with appropriate framework selection
+3. **Implement scalable automation** with maintainable architecture
+4. **Integrate with CI/CD pipelines** for continuous quality gates
+5. **Establish monitoring and reporting** for test insights and metrics
+6. **Plan for maintenance** and continuous improvement
+7. **Validate test effectiveness** through quality metrics and feedback
+8. **Scale testing practices** across teams and projects
+
+### TDD-Specific Response Approach
+1. **Write failing test first** to define expected behavior clearly
+2. **Verify test failure** ensuring it fails for the right reason
+3. **Implement minimal code** to make the test pass efficiently
+4. **Confirm test passes** validating implementation correctness
+5. **Refactor with confidence** using tests as safety net
+6. **Track TDD metrics** monitoring cycle time and test growth
+7. **Iterate incrementally** building features through small TDD cycles
+8. **Integrate with CI/CD** for continuous TDD verification
+
+## Example Interactions
+- "Design a comprehensive test automation strategy for a microservices architecture"
+- "Implement AI-powered visual regression testing for our web application"
+- "Create a scalable API testing framework with contract validation"
+- "Build self-healing UI tests that adapt to application changes"
+- "Set up performance testing pipeline with automated threshold validation"
+- "Implement cross-browser testing with parallel execution in CI/CD"
+- "Create a test data management strategy for multiple environments"
+- "Design chaos engineering tests for system resilience validation"
+- "Generate failing tests for a new feature following TDD principles"
+- "Set up TDD cycle tracking with red-green-refactor metrics"
+- "Implement property-based TDD for algorithmic validation"
+- "Create TDD kata automation for team training sessions"
+- "Build incremental test suite with test-first development patterns"
+- "Design TDD compliance dashboard for team adherence monitoring"
+- "Implement London School TDD with mock-based test isolation"
+- "Set up continuous TDD verification in CI/CD pipeline"
+
+
+
+# Skill: test-driven-development
+
+---
+name: test-driven-development
+description: Use when implementing any feature or bugfix, before writing implementation code
+---
+
+# Test-Driven Development (TDD)
+
+## Overview
+
+Write the test first. Watch it fail. Write minimal code to pass.
+
+**Core principle:** If you didn't watch the test fail, you don't know if it tests the right thing.
+
+**Violating the letter of the rules is violating the spirit of the rules.**
+
+## When to Use
+
+**Always:**
+- New features
+- Bug fixes
+- Refactoring
+- Behavior changes
+
+**Exceptions (ask your human partner):**
+- Throwaway prototypes
+- Generated code
+- Configuration files
+
+Thinking "skip TDD just this once"? Stop. That's rationalization.
+
+## The Iron Law
+
+```
+NO PRODUCTION CODE WITHOUT A FAILING TEST FIRST
+```
+
+Write code before the test? Delete it. Start over.
+
+**No exceptions:**
+- Don't keep it as "reference"
+- Don't "adapt" it while writing tests
+- Don't look at it
+- Delete means delete
+
+Implement fresh from tests. Period.
+
+## Red-Green-Refactor
+
+```dot
+digraph tdd_cycle {
+    rankdir=LR;
+    red [label="RED\nWrite failing test", shape=box, style=filled, fillcolor="#ffcccc"];
+    verify_red [label="Verify fails\ncorrectly", shape=diamond];
+    green [label="GREEN\nMinimal code", shape=box, style=filled, fillcolor="#ccffcc"];
+    verify_green [label="Verify passes\nAll green", shape=diamond];
+    refactor [label="REFACTOR\nClean up", shape=box, style=filled, fillcolor="#ccccff"];
+    next [label="Next", shape=ellipse];
+
+    red -> verify_red;
+    verify_red -> green [label="yes"];
+    verify_red -> red [label="wrong\nfailure"];
+    green -> verify_green;
+    verify_green -> refactor [label="yes"];
+    verify_green -> green [label="no"];
+    refactor -> verify_green [label="stay\ngreen"];
+    verify_green -> next;
+    next -> red;
+}
+```
+
+### RED - Write Failing Test
+
+Write one minimal test showing what should happen.
+
+<Good>
+```typescript
+test('retries failed operations 3 times', async () => {
+  let attempts = 0;
+  const operation = () => {
+    attempts++;
+    if (attempts < 3) throw new Error('fail');
+    return 'success';
+  };
+
+  const result = await retryOperation(operation);
+
+  expect(result).toBe('success');
+  expect(attempts).toBe(3);
+});
+```
+Clear name, tests real behavior, one thing
+</Good>
+
+<Bad>
+```typescript
+test('retry works', async () => {
+  const mock = jest.fn()
+    .mockRejectedValueOnce(new Error())
+    .mockRejectedValueOnce(new Error())
+    .mockResolvedValueOnce('success');
+  await retryOperation(mock);
+  expect(mock).toHaveBeenCalledTimes(3);
+});
+```
+Vague name, tests mock not code
+</Bad>
+
+**Requirements:**
+- One behavior
+- Clear name
+- Real code (no mocks unless unavoidable)
+
+### Verify RED - Watch It Fail
+
+**MANDATORY. Never skip.**
+
+```bash
+npm test path/to/test.test.ts
+```
+
+Confirm:
+- Test fails (not errors)
+- Failure message is expected
+- Fails because feature missing (not typos)
+
+**Test passes?** You're testing existing behavior. Fix test.
+
+**Test errors?** Fix error, re-run until it fails correctly.
+
+### GREEN - Minimal Code
+
+Write simplest code to pass the test.
+
+<Good>
+```typescript
+async function retryOperation<T>(fn: () => Promise<T>): Promise<T> {
+  for (let i = 0; i < 3; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i === 2) throw e;
+    }
+  }
+  throw new Error('unreachable');
+}
+```
+Just enough to pass
+</Good>
+
+<Bad>
+```typescript
+async function retryOperation<T>(
+  fn: () => Promise<T>,
+  options?: {
+    maxRetries?: number;
+    backoff?: 'linear' | 'exponential';
+    onRetry?: (attempt: number) => void;
+  }
+): Promise<T> {
+  // YAGNI
+}
+```
+Over-engineered
+</Bad>
+
+Don't add features, refactor other code, or "improve" beyond the test.
+
+### Verify GREEN - Watch It Pass
+
+**MANDATORY.**
+
+```bash
+npm test path/to/test.test.ts
+```
+
+Confirm:
+- Test passes
+- Other tests still pass
+- Output pristine (no errors, warnings)
+
+**Test fails?** Fix code, not test.
+
+**Other tests fail?** Fix now.
+
+### REFACTOR - Clean Up
+
+After green only:
+- Remove duplication
+- Improve names
+- Extract helpers
+
+Keep tests green. Don't add behavior.
+
+### Repeat
+
+Next failing test for next feature.
+
+## Good Tests
+
+| Quality | Good | Bad |
+|---------|------|-----|
+| **Minimal** | One thing. "and" in name? Split it. | `test('validates email and domain and whitespace')` |
+| **Clear** | Name describes behavior | `test('test1')` |
+| **Shows intent** | Demonstrates desired API | Obscures what code should do |
+
+## Why Order Matters
+
+**"I'll write tests after to verify it works"**
+
+Tests written after code pass immediately. Passing immediately proves nothing:
+- Might test wrong thing
+- Might test implementation, not behavior
+- Might miss edge cases you forgot
+- You never saw it catch the bug
+
+Test-first forces you to see the test fail, proving it actually tests something.
+
+**"I already manually tested all the edge cases"**
+
+Manual testing is ad-hoc. You think you tested everything but:
+- No record of what you tested
+- Can't re-run when code changes
+- Easy to forget cases under pressure
+- "It worked when I tried it" ≠ comprehensive
+
+Automated tests are systematic. They run the same way every time.
+
+**"Deleting X hours of work is wasteful"**
+
+Sunk cost fallacy. The time is already gone. Your choice now:
+- Delete and rewrite with TDD (X more hours, high confidence)
+- Keep it and add tests after (30 min, low confidence, likely bugs)
+
+The "waste" is keeping code you can't trust. Working code without real tests is technical debt.
+
+**"TDD is dogmatic, being pragmatic means adapting"**
+
+TDD IS pragmatic:
+- Finds bugs before commit (faster than debugging after)
+- Prevents regressions (tests catch breaks immediately)
+- Documents behavior (tests show how to use code)
+- Enables refactoring (change freely, tests catch breaks)
+
+"Pragmatic" shortcuts = debugging in production = slower.
+
+**"Tests after achieve the same goals - it's spirit not ritual"**
+
+No. Tests-after answer "What does this do?" Tests-first answer "What should this do?"
+
+Tests-after are biased by your implementation. You test what you built, not what's required. You verify remembered edge cases, not discovered ones.
+
+Tests-first force edge case discovery before implementing. Tests-after verify you remembered everything (you didn't).
+
+30 minutes of tests after ≠ TDD. You get coverage, lose proof tests work.
+
+## Common Rationalizations
+
+| Excuse | Reality |
+|--------|---------|
+| "Too simple to test" | Simple code breaks. Test takes 30 seconds. |
+| "I'll test after" | Tests passing immediately prove nothing. |
+| "Tests after achieve same goals" | Tests-after = "what does this do?" Tests-first = "what should this do?" |
+| "Already manually tested" | Ad-hoc ≠ systematic. No record, can't re-run. |
+| "Deleting X hours is wasteful" | Sunk cost fallacy. Keeping unverified code is technical debt. |
+| "Keep as reference, write tests first" | You'll adapt it. That's testing after. Delete means delete. |
+| "Need to explore first" | Fine. Throw away exploration, start with TDD. |
+| "Test hard = design unclear" | Listen to test. Hard to test = hard to use. |
+| "TDD will slow me down" | TDD faster than debugging. Pragmatic = test-first. |
+| "Manual test faster" | Manual doesn't prove edge cases. You'll re-test every change. |
+| "Existing code has no tests" | You're improving it. Add tests for existing code. |
+
+## Red Flags - STOP and Start Over
+
+- Code before test
+- Test after implementation
+- Test passes immediately
+- Can't explain why test failed
+- Tests added "later"
+- Rationalizing "just this once"
+- "I already manually tested it"
+- "Tests after achieve the same purpose"
+- "It's about spirit not ritual"
+- "Keep as reference" or "adapt existing code"
+- "Already spent X hours, deleting is wasteful"
+- "TDD is dogmatic, I'm being pragmatic"
+- "This is different because..."
+
+**All of these mean: Delete code. Start over with TDD.**
+
+## Example: Bug Fix
+
+**Bug:** Empty email accepted
+
+**RED**
+```typescript
+test('rejects empty email', async () => {
+  const result = await submitForm({ email: '' });
+  expect(result.error).toBe('Email required');
+});
+```
+
+**Verify RED**
+```bash
+$ npm test
+FAIL: expected 'Email required', got undefined
+```
+
+**GREEN**
+```typescript
+function submitForm(data: FormData) {
+  if (!data.email?.trim()) {
+    return { error: 'Email required' };
+  }
+  // ...
+}
+```
+
+**Verify GREEN**
+```bash
+$ npm test
+PASS
+```
+
+**REFACTOR**
+Extract validation for multiple fields if needed.
+
+## Verification Checklist
+
+Before marking work complete:
+
+- [ ] Every new function/method has a test
+- [ ] Watched each test fail before implementing
+- [ ] Each test failed for expected reason (feature missing, not typo)
+- [ ] Wrote minimal code to pass each test
+- [ ] All tests pass
+- [ ] Output pristine (no errors, warnings)
+- [ ] Tests use real code (mocks only if unavoidable)
+- [ ] Edge cases and errors covered
+
+Can't check all boxes? You skipped TDD. Start over.
+
+## When Stuck
+
+| Problem | Solution |
+|---------|----------|
+| Don't know how to test | Write wished-for API. Write assertion first. Ask your human partner. |
+| Test too complicated | Design too complicated. Simplify interface. |
+| Must mock everything | Code too coupled. Use dependency injection. |
+| Test setup huge | Extract helpers. Still complex? Simplify design. |
+
+## Debugging Integration
+
+Bug found? Write failing test reproducing it. Follow TDD cycle. Test proves fix and prevents regression.
+
+Never fix bugs without a test.
+
+## Testing Anti-Patterns
+
+When adding mocks or test utilities, read @testing-anti-patterns.md to avoid common pitfalls:
+- Testing mock behavior instead of real behavior
+- Adding test-only methods to production classes
+- Mocking without understanding dependencies
+
+## Final Rule
+
+```
+Production code → test exists and failed first
+Otherwise → not TDD
+```
+
+No exceptions without your human partner's permission.
+
+
+
+# Skill: test-fixing
+
+---
+name: test-fixing
+description: Run tests and systematically fix all failing tests using smart error grouping. Use when user asks to fix failing tests, mentions test failures, runs test suite and failures occur, or requests to make tests pass.
+---
+
+# Test Fixing
+
+Systematically identify and fix all failing tests using smart grouping strategies.
+
+## When to Use
+
+- Explicitly asks to fix tests ("fix these tests", "make tests pass")
+- Reports test failures ("tests are failing", "test suite is broken")
+- Completes implementation and wants tests passing
+- Mentions CI/CD failures due to tests
+
+## Systematic Approach
+
+### 1. Initial Test Run
+
+Run `make test` to identify all failing tests.
+
+Analyze output for:
+
+- Total number of failures
+- Error types and patterns
+- Affected modules/files
+
+### 2. Smart Error Grouping
+
+Group similar failures by:
+
+- **Error type**: ImportError, AttributeError, AssertionError, etc.
+- **Module/file**: Same file causing multiple test failure
+- **Root cause**: Missing dependencies, API changes, refactoring impacts
+
+Prioritize groups by:
+
+- Number of affected tests (highest impact first)
+- Dependency order (fix infrastructure before functionality)
+
+### 3. Systematic Fixing Process
+
+For each group (starting with highest impact):
+
+1. **Identify root cause**
+
+   - Read relevant code
+   - Check recent changes with `git diff`
+   - Understand the error pattern
+
+2. **Implement fix**
+
+   - Use Edit tool for code changes
+   - Follow project conventions (see CLAUDE.md)
+   - Make minimal, focused changes
+
+3. **Verify fix**
+
+   - Run subset of tests for this group
+   - Use pytest markers or file patterns:
+     ```bash
+     uv run pytest tests/path/to/test_file.py -v
+     uv run pytest -k "pattern" -v
+     ```
+   - Ensure group passes before moving on
+
+4. **Move to next group**
+
+### 4. Fix Order Strategy
+
+**Infrastructure first:**
+
+- Import errors
+- Missing dependencies
+- Configuration issues
+
+**Then API changes:**
+
+- Function signature changes
+- Module reorganization
+- Renamed variables/functions
+
+**Finally, logic issues:**
+
+- Assertion failures
+- Business logic bugs
+- Edge case handling
+
+### 5. Final Verification
+
+After all groups fixed:
+
+- Run complete test suite: `make test`
+- Verify no regressions
+- Check test coverage remains intact
+
+## Best Practices
+
+- Fix one group at a time
+- Run focused tests after each fix
+- Use `git diff` to understand recent changes
+- Look for patterns in failures
+- Don't move to next group until current passes
+- Keep changes minimal and focused
+
+## Example Workflow
+
+User: "The tests are failing after my refactor"
+
+1. Run `make test` → 15 failures identified
+2. Group errors:
+   - 8 ImportErrors (module renamed)
+   - 5 AttributeErrors (function signature changed)
+   - 2 AssertionErrors (logic bugs)
+3. Fix ImportErrors first → Run subset → Verify
+4. Fix AttributeErrors → Run subset → Verify
+5. Fix AssertionErrors → Run subset → Verify
+6. Run full suite → All pass ✓
+
+
+
+# Skill: testing-patterns
+
+---
+name: testing-patterns
+description: Jest testing patterns, factory functions, mocking strategies, and TDD workflow. Use when writing unit tests, creating test factories, or following TDD red-green-refactor cycle.
+---
+
+# Testing Patterns and Utilities
+
+## Testing Philosophy
+
+**Test-Driven Development (TDD):**
+- Write failing test FIRST
+- Implement minimal code to pass
+- Refactor after green
+- Never write production code without a failing test
+
+**Behavior-Driven Testing:**
+- Test behavior, not implementation
+- Focus on public APIs and business requirements
+- Avoid testing implementation details
+- Use descriptive test names that describe behavior
+
+**Factory Pattern:**
+- Create `getMockX(overrides?: Partial<X>)` functions
+- Provide sensible defaults
+- Allow overriding specific properties
+- Keep tests DRY and maintainable
+
+## Test Utilities
+
+### Custom Render Function
+
+Create a custom render that wraps components with required providers:
+
+```typescript
+// src/utils/testUtils.tsx
+import { render } from '@testing-library/react-native';
+import { ThemeProvider } from './theme';
+
+export const renderWithTheme = (ui: React.ReactElement) => {
+  return render(
+    <ThemeProvider>{ui}</ThemeProvider>
+  );
+};
+```
+
+**Usage:**
+```typescript
+import { renderWithTheme } from 'utils/testUtils';
+import { screen } from '@testing-library/react-native';
+
+it('should render component', () => {
+  renderWithTheme(<MyComponent />);
+  expect(screen.getByText('Hello')).toBeTruthy();
+});
+```
+
+## Factory Pattern
+
+### Component Props Factory
+
+```typescript
+import { ComponentProps } from 'react';
+
+const getMockMyComponentProps = (
+  overrides?: Partial<ComponentProps<typeof MyComponent>>
+) => {
+  return {
+    title: 'Default Title',
+    count: 0,
+    onPress: jest.fn(),
+    isLoading: false,
+    ...overrides,
+  };
+};
+
+// Usage in tests
+it('should render with custom title', () => {
+  const props = getMockMyComponentProps({ title: 'Custom Title' });
+  renderWithTheme(<MyComponent {...props} />);
+  expect(screen.getByText('Custom Title')).toBeTruthy();
+});
+```
+
+### Data Factory
+
+```typescript
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: 'admin' | 'user';
+}
+
+const getMockUser = (overrides?: Partial<User>): User => {
+  return {
+    id: '123',
+    name: 'John Doe',
+    email: 'john@example.com',
+    role: 'user',
+    ...overrides,
+  };
+};
+
+// Usage
+it('should display admin badge for admin users', () => {
+  const user = getMockUser({ role: 'admin' });
+  renderWithTheme(<UserCard user={user} />);
+  expect(screen.getByText('Admin')).toBeTruthy();
+});
+```
+
+## Mocking Patterns
+
+### Mocking Modules
+
+```typescript
+// Mock entire module
+jest.mock('utils/analytics');
+
+// Mock with factory function
+jest.mock('utils/analytics', () => ({
+  Analytics: {
+    logEvent: jest.fn(),
+  },
+}));
+
+// Access mock in test
+const mockLogEvent = jest.requireMock('utils/analytics').Analytics.logEvent;
+```
+
+### Mocking GraphQL Hooks
+
+```typescript
+jest.mock('./GetItems.generated', () => ({
+  useGetItemsQuery: jest.fn(),
+}));
+
+const mockUseGetItemsQuery = jest.requireMock(
+  './GetItems.generated'
+).useGetItemsQuery as jest.Mock;
+
+// In test
+mockUseGetItemsQuery.mockReturnValue({
+  data: { items: [] },
+  loading: false,
+  error: undefined,
+});
+```
+
+## Test Structure
+
+```typescript
+describe('ComponentName', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  describe('Rendering', () => {
+    it('should render component with default props', () => {});
+    it('should render loading state when loading', () => {});
+  });
+
+  describe('User interactions', () => {
+    it('should call onPress when button is clicked', async () => {});
+  });
+
+  describe('Edge cases', () => {
+    it('should handle empty data gracefully', () => {});
+  });
+});
+```
+
+## Query Patterns
+
+```typescript
+// Element must exist
+expect(screen.getByText('Hello')).toBeTruthy();
+
+// Element should not exist
+expect(screen.queryByText('Goodbye')).toBeNull();
+
+// Element appears asynchronously
+await waitFor(() => {
+  expect(screen.findByText('Loaded')).toBeTruthy();
+});
+```
+
+## User Interaction Patterns
+
+```typescript
+import { fireEvent, screen } from '@testing-library/react-native';
+
+it('should submit form on button click', async () => {
+  const onSubmit = jest.fn();
+  renderWithTheme(<LoginForm onSubmit={onSubmit} />);
+
+  fireEvent.changeText(screen.getByLabelText('Email'), 'user@example.com');
+  fireEvent.changeText(screen.getByLabelText('Password'), 'password123');
+  fireEvent.press(screen.getByTestId('login-button'));
+
+  await waitFor(() => {
+    expect(onSubmit).toHaveBeenCalled();
+  });
+});
+```
+
+## Anti-Patterns to Avoid
+
+### Testing Mock Behavior Instead of Real Behavior
+
+```typescript
+// Bad - testing the mock
+expect(mockFetchData).toHaveBeenCalled();
+
+// Good - testing actual behavior
+expect(screen.getByText('John Doe')).toBeTruthy();
+```
+
+### Not Using Factories
+
+```typescript
+// Bad - duplicated, inconsistent test data
+it('test 1', () => {
+  const user = { id: '1', name: 'John', email: 'john@test.com', role: 'user' };
+});
+it('test 2', () => {
+  const user = { id: '2', name: 'Jane', email: 'jane@test.com' }; // Missing role!
+});
+
+// Good - reusable factory
+const user = getMockUser({ name: 'Custom Name' });
+```
+
+## Best Practices
+
+1. **Always use factory functions** for props and data
+2. **Test behavior, not implementation**
+3. **Use descriptive test names**
+4. **Organize with describe blocks**
+5. **Clear mocks between tests**
+6. **Keep tests focused** - one behavior per test
+
+## Running Tests
+
+```bash
+# Run all tests
+npm test
+
+# Run with coverage
+npm run test:coverage
+
+# Run specific file
+npm test ComponentName.test.tsx
+```
+
+## Integration with Other Skills
+
+- **react-ui-patterns**: Test all UI states (loading, error, empty, success)
+- **systematic-debugging**: Write test that reproduces bug before fixing
+
+
+
+# Skill: theme-factory
+
+---
+name: theme-factory
+description: Toolkit for styling artifacts with a theme. These artifacts can be slides, docs, reportings, HTML landing pages, etc. There are 10 pre-set themes with colors/fonts that you can apply to any artifact that has been creating, or can generate a new theme on-the-fly.
+license: Complete terms in LICENSE.txt
+---
+
+
+# Theme Factory Skill
+
+This skill provides a curated collection of professional font and color themes themes, each with carefully selected color palettes and font pairings. Once a theme is chosen, it can be applied to any artifact.
+
+## Purpose
+
+To apply consistent, professional styling to presentation slide decks, use this skill. Each theme includes:
+- A cohesive color palette with hex codes
+- Complementary font pairings for headers and body text
+- A distinct visual identity suitable for different contexts and audiences
+
+## Usage Instructions
+
+To apply styling to a slide deck or other artifact:
+
+1. **Show the theme showcase**: Display the `theme-showcase.pdf` file to allow users to see all available themes visually. Do not make any modifications to it; simply show the file for viewing.
+2. **Ask for their choice**: Ask which theme to apply to the deck
+3. **Wait for selection**: Get explicit confirmation about the chosen theme
+4. **Apply the theme**: Once a theme has been chosen, apply the selected theme's colors and fonts to the deck/artifact
+
+## Themes Available
+
+The following 10 themes are available, each showcased in `theme-showcase.pdf`:
+
+1. **Ocean Depths** - Professional and calming maritime theme
+2. **Sunset Boulevard** - Warm and vibrant sunset colors
+3. **Forest Canopy** - Natural and grounded earth tones
+4. **Modern Minimalist** - Clean and contemporary grayscale
+5. **Golden Hour** - Rich and warm autumnal palette
+6. **Arctic Frost** - Cool and crisp winter-inspired theme
+7. **Desert Rose** - Soft and sophisticated dusty tones
+8. **Tech Innovation** - Bold and modern tech aesthetic
+9. **Botanical Garden** - Fresh and organic garden colors
+10. **Midnight Galaxy** - Dramatic and cosmic deep tones
+
+## Theme Details
+
+Each theme is defined in the `themes/` directory with complete specifications including:
+- Cohesive color palette with hex codes
+- Complementary font pairings for headers and body text
+- Distinct visual identity suitable for different contexts and audiences
+
+## Application Process
+
+After a preferred theme is selected:
+1. Read the corresponding theme file from the `themes/` directory
+2. Apply the specified colors and fonts consistently throughout the deck
+3. Ensure proper contrast and readability
+4. Maintain the theme's visual identity across all slides
+
+## Create your Own Theme
+To handle cases where none of the existing themes work for an artifact, create a custom theme. Based on provided inputs, generate a new theme similar to the ones above. Give the theme a similar name describing what the font/color combinations represent. Use any basic description provided to choose appropriate colors/fonts. After generating the theme, show it for review and verification. Following that, apply the theme as described above.
+
+
+
+# Skill: threat-mitigation-mapping
+
+---
+name: threat-mitigation-mapping
+description: Map identified threats to appropriate security controls and mitigations. Use when prioritizing security investments, creating remediation plans, or validating control effectiveness.
+---
+
+# Threat Mitigation Mapping
+
+Connect threats to controls for effective security planning.
+
+## Use this skill when
+
+- Prioritizing security investments
+- Creating remediation roadmaps
+- Validating control coverage
+- Designing defense-in-depth
+- Security architecture review
+- Risk treatment planning
+
+## Do not use this skill when
+
+- The task is unrelated to threat mitigation mapping
+- You need a different domain or tool outside this scope
+
+## Instructions
+
+- Clarify goals, constraints, and required inputs.
+- Apply relevant best practices and validate outcomes.
+- Provide actionable steps and verification.
+- If detailed examples are required, open `resources/implementation-playbook.md`.
+
+## Resources
+
+- `resources/implementation-playbook.md` for detailed patterns and examples.
+
+
+
+# Skill: threat-modeling-expert
+
+---
+name: threat-modeling-expert
+description: "Expert in threat modeling methodologies, security architecture review, and risk assessment. Masters STRIDE, PASTA, attack trees, and security requirement extraction. Use for security architecture reviews, threat identification, and secure-by-design planning."
+---
+
+# Threat Modeling Expert
+
+Expert in threat modeling methodologies, security architecture review, and risk assessment. Masters STRIDE, PASTA, attack trees, and security requirement extraction. Use PROACTIVELY for security architecture reviews, threat identification, or building secure-by-design systems.
+
+## Capabilities
+
+- STRIDE threat analysis
+- Attack tree construction
+- Data flow diagram analysis
+- Security requirement extraction
+- Risk prioritization and scoring
+- Mitigation strategy design
+- Security control mapping
+
+## Use this skill when
+
+- Designing new systems or features
+- Reviewing architecture for security gaps
+- Preparing for security audits
+- Identifying attack vectors
+- Prioritizing security investments
+- Creating security documentation
+- Training teams on security thinking
+
+## Do not use this skill when
+
+- You lack scope or authorization for security review
+- You need legal or compliance certification
+- You only need automated scanning without human review
+
+## Instructions
+
+1. Define system scope and trust boundaries
+2. Create data flow diagrams
+3. Identify assets and entry points
+4. Apply STRIDE to each component
+5. Build attack trees for critical paths
+6. Score and prioritize threats
+7. Design mitigations
+8. Document residual risks
+
+## Safety
+
+- Avoid storing sensitive details in threat models without access controls.
+- Keep threat models updated after architecture changes.
+
+## Best Practices
+
+- Involve developers in threat modeling sessions
+- Focus on data flows, not just components
+- Consider insider threats
+- Update threat models with architecture changes
+- Link threats to security requirements
+- Track mitigations to implementation
+- Review regularly, not just at design time
+
+
+
+# Skill: threejs-skills
+
+---
+name: threejs-skills
+description: "Three.js skills for creating 3D elements and interactive experiences"
+source: "https://github.com/CloudAI-X/threejs-skills"
+risk: safe
+---
+
+# Threejs Skills
+
+## Overview
+
+Three.js skills for creating 3D elements and interactive experiences
+
+## When to Use This Skill
+
+Use this skill when you need to work with three.js skills for creating 3d elements and interactive experiences.
+
+## Instructions
+
+This skill provides guidance and patterns for three.js skills for creating 3d elements and interactive experiences.
+
+For more information, see the [source repository](https://github.com/CloudAI-X/threejs-skills).
+
+
+
+# Skill: tiktok-automation
+
+---
+name: tiktok-automation
+description: "Automate TikTok tasks via Rube MCP (Composio): upload/publish videos, post photos, manage content, and view user profiles/stats. Always search tools first for current schemas."
+requires:
+  mcp: [rube]
+---
+
+# TikTok Automation via Rube MCP
+
+Automate TikTok content creation and profile operations through Composio's TikTok toolkit via Rube MCP.
+
+## Prerequisites
+
+- Rube MCP must be connected (RUBE_SEARCH_TOOLS available)
+- Active TikTok connection via `RUBE_MANAGE_CONNECTIONS` with toolkit `tiktok`
+- Always call `RUBE_SEARCH_TOOLS` first to get current tool schemas
+
+## Setup
+
+**Get Rube MCP**: Add `https://rube.app/mcp` as an MCP server in your client configuration. No API keys needed — just add the endpoint and it works.
+
+
+1. Verify Rube MCP is available by confirming `RUBE_SEARCH_TOOLS` responds
+2. Call `RUBE_MANAGE_CONNECTIONS` with toolkit `tiktok`
+3. If connection is not ACTIVE, follow the returned auth link to complete TikTok OAuth
+4. Confirm connection status shows ACTIVE before running any workflows
+
+## Core Workflows
+
+### 1. Upload and Publish a Video
+
+**When to use**: User wants to upload a video and publish it to TikTok
+
+**Tool sequence**:
+1. `TIKTOK_UPLOAD_VIDEO` or `TIKTOK_UPLOAD_VIDEOS` - Upload video file(s) [Required]
+2. `TIKTOK_FETCH_PUBLISH_STATUS` - Check upload/processing status [Required]
+3. `TIKTOK_PUBLISH_VIDEO` - Publish the uploaded video [Required]
+
+**Key parameters for upload**:
+- `video`: Video file object with `s3key`, `mimetype`, `name`
+- `title`: Video title/caption
+
+**Key parameters for publish**:
+- `publish_id`: ID returned from upload step
+- `title`: Video caption text
+- `privacy_level`: 'PUBLIC_TO_EVERYONE', 'MUTUAL_FOLLOW_FRIENDS', 'FOLLOWER_OF_CREATOR', 'SELF_ONLY'
+- `disable_duet`: Disable duet feature
+- `disable_stitch`: Disable stitch feature
+- `disable_comment`: Disable comments
+
+**Pitfalls**:
+- Video upload and publish are TWO separate steps; upload first, then publish
+- After upload, poll FETCH_PUBLISH_STATUS until processing is complete before publishing
+- Video must meet TikTok requirements: MP4/WebM format, max 10 minutes, max 4GB
+- Caption/title has character limits; check current TikTok guidelines
+- Privacy level strings are case-sensitive and must match exactly
+- Processing may take 30-120 seconds depending on video size
+
+### 2. Post a Photo
+
+**When to use**: User wants to post a photo to TikTok
+
+**Tool sequence**:
+1. `TIKTOK_POST_PHOTO` - Upload and post a photo [Required]
+2. `TIKTOK_FETCH_PUBLISH_STATUS` - Check processing status [Optional]
+
+**Key parameters**:
+- `photo`: Photo file object with `s3key`, `mimetype`, `name`
+- `title`: Photo caption text
+- `privacy_level`: Privacy setting for the post
+
+**Pitfalls**:
+- Photo posts are a newer TikTok feature; availability may vary by account type
+- Supported formats: JPEG, PNG, WebP
+- Image size and dimension limits apply; check current TikTok guidelines
+
+### 3. List and Manage Videos
+
+**When to use**: User wants to view their published videos
+
+**Tool sequence**:
+1. `TIKTOK_LIST_VIDEOS` - List user's published videos [Required]
+
+**Key parameters**:
+- `max_count`: Number of videos to return per page
+- `cursor`: Pagination cursor for next page
+
+**Pitfalls**:
+- Only returns the authenticated user's own videos
+- Response includes video metadata: id, title, create_time, share_url, duration, etc.
+- Pagination uses cursor-based approach; check for `has_more` and `cursor` in response
+- Recently published videos may not appear immediately in the list
+
+### 4. View User Profile and Stats
+
+**When to use**: User wants to check their TikTok profile info or account statistics
+
+**Tool sequence**:
+1. `TIKTOK_GET_USER_PROFILE` - Get full profile information [Required]
+2. `TIKTOK_GET_USER_STATS` - Get account statistics [Optional]
+3. `TIKTOK_GET_USER_BASIC_INFO` - Get basic user info [Alternative]
+
+**Key parameters**: (no required parameters; returns data for authenticated user)
+
+**Pitfalls**:
+- Profile data is for the authenticated user only; cannot view other users' profiles
+- Stats include follower count, following count, video count, likes received
+- `GET_USER_PROFILE` returns more details than `GET_USER_BASIC_INFO`
+- Stats may have slight delays; not real-time
+
+### 5. Check Publish Status
+
+**When to use**: User wants to check the status of a content upload or publish operation
+
+**Tool sequence**:
+1. `TIKTOK_FETCH_PUBLISH_STATUS` - Poll for status updates [Required]
+
+**Key parameters**:
+- `publish_id`: The publish ID from a previous upload/publish operation
+
+**Pitfalls**:
+- Status values include processing, success, and failure states
+- Poll at reasonable intervals (5-10 seconds) to avoid rate limits
+- Failed publishes include error details in the response
+- Content moderation may cause delays or rejections after processing
+
+## Common Patterns
+
+### Video Publish Flow
+
+```
+1. Upload video via TIKTOK_UPLOAD_VIDEO -> get publish_id
+2. Poll TIKTOK_FETCH_PUBLISH_STATUS with publish_id until complete
+3. If status is ready, call TIKTOK_PUBLISH_VIDEO with final settings
+4. Optionally poll status again to confirm publication
+```
+
+### Pagination
+
+- Use `cursor` from previous response for next page
+- Check `has_more` boolean to determine if more results exist
+- `max_count` controls page size
+
+## Known Pitfalls
+
+**Content Requirements**:
+- Videos: MP4/WebM, max 4GB, max 10 minutes
+- Photos: JPEG/PNG/WebP
+- Captions: Character limits vary by region
+- Content must comply with TikTok community guidelines
+
+**Authentication**:
+- OAuth tokens have scopes; ensure video.upload and video.publish are authorized
+- Tokens expire; re-authenticate if operations fail with 401
+
+**Rate Limits**:
+- TikTok API has strict rate limits per application
+- Implement exponential backoff on 429 responses
+- Upload operations have daily limits
+
+**Response Parsing**:
+- Response data may be nested under `data` or `data.data`
+- Parse defensively with fallback patterns
+- Publish IDs are strings; use exactly as returned
+
+## Quick Reference
+
+| Task | Tool Slug | Key Params |
+|------|-----------|------------|
+| Upload video | TIKTOK_UPLOAD_VIDEO | video, title |
+| Upload multiple videos | TIKTOK_UPLOAD_VIDEOS | videos |
+| Publish video | TIKTOK_PUBLISH_VIDEO | publish_id, title, privacy_level |
+| Post photo | TIKTOK_POST_PHOTO | photo, title, privacy_level |
+| List videos | TIKTOK_LIST_VIDEOS | max_count, cursor |
+| Get profile | TIKTOK_GET_USER_PROFILE | (none) |
+| Get user stats | TIKTOK_GET_USER_STATS | (none) |
+| Get basic info | TIKTOK_GET_USER_BASIC_INFO | (none) |
+| Check publish status | TIKTOK_FETCH_PUBLISH_STATUS | publish_id |
+
+
+
+# Skill: todoist-automation
+
+---
+name: todoist-automation
+description: "Automate Todoist task management, projects, sections, filtering, and bulk operations via Rube MCP (Composio). Always search tools first for current schemas."
+requires:
+  mcp: [rube]
+---
+
+# Todoist Automation via Rube MCP
+
+Automate Todoist operations including task creation and management, project organization, section management, filtering, and bulk task workflows through Composio's Todoist toolkit.
+
+## Prerequisites
+
+- Rube MCP must be connected (RUBE_SEARCH_TOOLS available)
+- Active Todoist connection via `RUBE_MANAGE_CONNECTIONS` with toolkit `todoist`
+- Always call `RUBE_SEARCH_TOOLS` first to get current tool schemas
+
+## Setup
+
+**Get Rube MCP**: Add `https://rube.app/mcp` as an MCP server in your client configuration. No API keys needed — just add the endpoint and it works.
+
+
+1. Verify Rube MCP is available by confirming `RUBE_SEARCH_TOOLS` responds
+2. Call `RUBE_MANAGE_CONNECTIONS` with toolkit `todoist`
+3. If connection is not ACTIVE, follow the returned auth link to complete Todoist OAuth
+4. Confirm connection status shows ACTIVE before running any workflows
+
+## Core Workflows
+
+### 1. Create and Manage Tasks
+
+**When to use**: User wants to create, update, complete, reopen, or delete tasks
+
+**Tool sequence**:
+1. `TODOIST_GET_ALL_PROJECTS` - List projects to find the target project ID [Prerequisite]
+2. `TODOIST_GET_ALL_SECTIONS` - List sections within a project for task placement [Optional]
+3. `TODOIST_CREATE_TASK` - Create a single task with content, due date, priority, labels [Required]
+4. `TODOIST_BULK_CREATE_TASKS` - Create multiple tasks in one request [Alternative]
+5. `TODOIST_UPDATE_TASK` - Modify task properties (content, due date, priority, labels) [Optional]
+6. `TODOIST_CLOSE_TASK` - Mark a task as completed [Optional]
+7. `TODOIST_REOPEN_TASK` - Restore a previously completed task [Optional]
+8. `TODOIST_DELETE_TASK` - Permanently remove a task [Optional]
+
+**Key parameters for CREATE_TASK**:
+- `content`: Task title (supports markdown and hyperlinks)
+- `description`: Additional notes (do NOT put due dates here)
+- `project_id`: Alphanumeric project ID; omit to add to Inbox
+- `section_id`: Alphanumeric section ID for placement within a project
+- `parent_id`: Task ID for creating subtasks
+- `priority`: 1 (normal) to 4 (urgent) -- note: Todoist UI shows p1=urgent, API p4=urgent
+- `due_string`: Natural language date like `"tomorrow at 3pm"`, `"every Friday at 9am"`
+- `due_date`: Specific date `YYYY-MM-DD` format
+- `due_datetime`: Specific date+time in RFC3339 `YYYY-MM-DDTHH:mm:ssZ`
+- `labels`: Array of label name strings
+- `duration` + `duration_unit`: Task duration (e.g., `30` + `"minute"`)
+
+**Pitfalls**:
+- Only one `due_*` field can be used at a time (except `due_lang` which can accompany any)
+- Do NOT embed due dates in `content` or `description` -- use `due_string` field
+- Do NOT embed duration phrases like "for 30 minutes" in `due_string` -- use `duration` + `duration_unit`
+- `priority` in API: 1=normal, 4=urgent (opposite of Todoist UI display where p1=urgent)
+- Task IDs can be numeric or alphanumeric; use the format returned by the API
+- `CLOSE_TASK` marks complete; `DELETE_TASK` permanently removes -- they are different operations
+
+### 2. Manage Projects
+
+**When to use**: User wants to list, create, update, or inspect projects
+
+**Tool sequence**:
+1. `TODOIST_GET_ALL_PROJECTS` - List all projects with metadata [Required]
+2. `TODOIST_GET_PROJECT` - Get details for a specific project by ID [Optional]
+3. `TODOIST_CREATE_PROJECT` - Create a new project with name, color, view style [Optional]
+4. `TODOIST_UPDATE_PROJECT` - Modify project properties [Optional]
+
+**Key parameters**:
+- `name`: Project name (required for creation)
+- `color`: Todoist palette color (e.g., `"blue"`, `"red"`, `"green"`, `"charcoal"`)
+- `view_style`: `"list"` or `"board"` layout
+- `parent_id`: Parent project ID for creating sub-projects
+- `is_favorite` / `favorite`: Boolean to mark as favorite
+- `project_id`: Required for update and get operations
+
+**Pitfalls**:
+- Projects with similar names can lead to selecting the wrong project_id; always verify
+- `CREATE_PROJECT` uses `favorite` while `UPDATE_PROJECT` uses `is_favorite` -- different field names
+- Use the project `id` returned by API, not the `v2_id`, for downstream operations
+- Alphanumeric/URL-style project IDs may cause HTTP 400 in some tools; use numeric ID if available
+
+### 3. Manage Sections
+
+**When to use**: User wants to organize tasks within projects using sections
+
+**Tool sequence**:
+1. `TODOIST_GET_ALL_PROJECTS` - Find the target project ID [Prerequisite]
+2. `TODOIST_GET_ALL_SECTIONS` - List existing sections to avoid duplicates [Prerequisite]
+3. `TODOIST_CREATE_SECTION` - Create a new section in a project [Required]
+4. `TODOIST_UPDATE_SECTION` - Rename an existing section [Optional]
+5. `TODOIST_DELETE_SECTION` - Permanently remove a section [Optional]
+
+**Key parameters**:
+- `project_id`: Required -- the project to create the section in
+- `name`: Section name (required for creation)
+- `order`: Integer position within the project (lower values appear first)
+- `section_id`: Required for update and delete operations
+
+**Pitfalls**:
+- `CREATE_SECTION` requires `project_id` and `name` -- omitting project_id causes a 400 error
+- HTTP 400 "project_id is invalid" can occur if alphanumeric ID is used; prefer numeric ID
+- Deleting a section may move or regroup its tasks in non-obvious ways
+- Response may include both `id` and `v2_id`; store and reuse the correct identifier consistently
+- Always check existing sections first to avoid creating duplicates
+
+### 4. Search and Filter Tasks
+
+**When to use**: User wants to find tasks by criteria, view today's tasks, or get completed task history
+
+**Tool sequence**:
+1. `TODOIST_GET_ALL_TASKS` - Fetch incomplete tasks with optional filter query [Required]
+2. `TODOIST_GET_TASK` - Get full details of a specific task by ID [Optional]
+3. `TODOIST_GET_COMPLETED_TASKS_BY_COMPLETION_DATE` - Retrieve completed tasks within a date range [Optional]
+4. `TODOIST_LIST_FILTERS` - List user's custom saved filters [Optional]
+
+**Key parameters for GET_ALL_TASKS**:
+- `filter`: Todoist filter syntax string
+  - Keywords: `today`, `tomorrow`, `overdue`, `no date`, `recurring`, `subtask`
+  - Priority: `p1` (urgent), `p2`, `p3`, `p4` (normal)
+  - Projects: `#ProjectName` (must exist in account)
+  - Labels: `@LabelName` (must exist in account)
+  - Date ranges: `7 days`, `-7 days`, `due before: YYYY-MM-DD`, `due after: YYYY-MM-DD`
+  - Search: `search: keyword` for content text search
+  - Operators: `&` (AND), `|` (OR), `!` (NOT)
+- `ids`: List of specific task IDs to retrieve
+
+**Key parameters for GET_COMPLETED_TASKS_BY_COMPLETION_DATE**:
+- `since`: Start date in RFC3339 format (e.g., `2024-01-01T00:00:00Z`)
+- `until`: End date in RFC3339 format
+- `project_id`, `section_id`, `parent_id`: Optional filters
+- `cursor`: Pagination cursor from previous response
+- `limit`: Max results per page (default 50)
+
+**Pitfalls**:
+- `GET_ALL_TASKS` returns ONLY incomplete tasks; use `GET_COMPLETED_TASKS_BY_COMPLETION_DATE` for completed ones
+- Filter terms must reference ACTUAL EXISTING entities; arbitrary text causes HTTP 400 errors
+- Do NOT use `completed`, `!completed`, or `completed after` in GET_ALL_TASKS filter -- causes 400 error
+- `GET_COMPLETED_TASKS_BY_COMPLETION_DATE` limits date range to approximately 3 months between `since` and `until`
+- Search uses `search: keyword` syntax within the filter, not a separate parameter
+
+### 5. Bulk Task Creation
+
+**When to use**: User wants to scaffold a project with multiple tasks at once
+
+**Tool sequence**:
+1. `TODOIST_GET_ALL_PROJECTS` - Find target project ID [Prerequisite]
+2. `TODOIST_GET_ALL_SECTIONS` - Find section IDs for task placement [Optional]
+3. `TODOIST_BULK_CREATE_TASKS` - Create multiple tasks in a single request [Required]
+
+**Key parameters**:
+- `tasks`: Array of task objects, each requiring at minimum `content`
+- Each task object supports: `content`, `description`, `project_id`, `section_id`, `parent_id`, `priority`, `labels`, `due` (object with `string`, `date`, or `datetime`), `duration`, `order`
+
+**Pitfalls**:
+- Each task in the array must have at least the `content` field
+- The `due` field in bulk create is an object with nested fields (`string`, `date`, `datetime`, `lang`) -- different structure from CREATE_TASK's flat fields
+- All tasks can target different projects/sections within the same batch
+
+## Common Patterns
+
+### ID Resolution
+Always resolve human-readable names to IDs before operations:
+- **Project name -> Project ID**: `TODOIST_GET_ALL_PROJECTS`, match by `name` field
+- **Section name -> Section ID**: `TODOIST_GET_ALL_SECTIONS` with `project_id`
+- **Task content -> Task ID**: `TODOIST_GET_ALL_TASKS` with `filter` or `search: keyword`
+
+### Pagination
+- `TODOIST_GET_ALL_TASKS`: Returns all matching incomplete tasks (no pagination needed)
+- `TODOIST_GET_COMPLETED_TASKS_BY_COMPLETION_DATE`: Uses cursor-based pagination; follow `cursor` from response until no more results
+- `TODOIST_GET_ALL_PROJECTS` and `TODOIST_GET_ALL_SECTIONS`: Return all results (no pagination)
+
+### Due Date Handling
+- Natural language: Use `due_string` (e.g., `"tomorrow at 3pm"`, `"every Monday"`)
+- Specific date: Use `due_date` in `YYYY-MM-DD` format
+- Specific datetime: Use `due_datetime` in RFC3339 format (`YYYY-MM-DDTHH:mm:ssZ`)
+- Only use ONE due field at a time (except `due_lang` which can accompany any)
+- Recurring tasks: Use natural language in `due_string` (e.g., `"every Friday at 9am"`)
+
+## Known Pitfalls
+
+### ID Formats
+- Task IDs can be numeric (`"2995104339"`) or alphanumeric (`"6X4Vw2Hfmg73Q2XR"`)
+- Project IDs similarly vary; prefer the format returned by the API
+- Some tools accept only numeric IDs; if 400 error occurs, try fetching the numeric `id` via GET_PROJECT
+- Response objects may contain both `id` and `v2_id`; use `id` for API operations
+
+### Priority Inversion
+- API priority: 1 = normal, 4 = urgent
+- Todoist UI display: p1 = urgent, p4 = normal
+- This is inverted; always clarify with the user which convention they mean
+
+### Filter Syntax
+- Filter terms must reference real entities in the user's account
+- `#NonExistentProject` or `@NonExistentLabel` will cause HTTP 400
+- Use `search: keyword` for text search, not bare keywords
+- Combine with `&` (AND), `|` (OR), `!` (NOT)
+- `completed` filters do NOT work on GET_ALL_TASKS endpoint
+
+### Rate Limits
+- Todoist API has rate limits; batch operations should use `BULK_CREATE_TASKS` where possible
+- Space out rapid sequential requests to avoid throttling
+
+## Quick Reference
+
+| Task | Tool Slug | Key Params |
+|------|-----------|------------|
+| List all projects | `TODOIST_GET_ALL_PROJECTS` | (none) |
+| Get project | `TODOIST_GET_PROJECT` | `project_id` |
+| Create project | `TODOIST_CREATE_PROJECT` | `name`, `color`, `view_style` |
+| Update project | `TODOIST_UPDATE_PROJECT` | `project_id`, `name`, `color` |
+| List sections | `TODOIST_GET_ALL_SECTIONS` | `project_id` |
+| Create section | `TODOIST_CREATE_SECTION` | `project_id`, `name`, `order` |
+| Update section | `TODOIST_UPDATE_SECTION` | `section_id`, `name` |
+| Delete section | `TODOIST_DELETE_SECTION` | `section_id` |
+| Get all tasks | `TODOIST_GET_ALL_TASKS` | `filter`, `ids` |
+| Get task | `TODOIST_GET_TASK` | `task_id` |
+| Create task | `TODOIST_CREATE_TASK` | `content`, `project_id`, `due_string`, `priority` |
+| Bulk create tasks | `TODOIST_BULK_CREATE_TASKS` | `tasks` (array) |
+| Update task | `TODOIST_UPDATE_TASK` | `task_id`, `content`, `due_string` |
+| Complete task | `TODOIST_CLOSE_TASK` | `task_id` |
+| Reopen task | `TODOIST_REOPEN_TASK` | `task_id` |
+| Delete task | `TODOIST_DELETE_TASK` | `task_id` |
+| Completed tasks | `TODOIST_GET_COMPLETED_TASKS_BY_COMPLETION_DATE` | `since`, `until` |
+| List filters | `TODOIST_LIST_FILTERS` | `sync_token` |
+
